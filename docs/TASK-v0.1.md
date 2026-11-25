@@ -2,7 +2,7 @@
 
 Work only inside `D:\desk\hardware\h1`. Do NOT open the serial port, do NOT upload to the board, do NOT touch
 `~/.claude`, `~/.codex`, `~/.dsh`, and do not start background processes. I will upload and verify on hardware.
-Read these first: `lcd1602/README.md`, `lcd1602/main.py`, `lcd1602/lcd1602.py`, `pc/agent_lcd.py`,
+Read these first: `mini/firmware-1602/README.md`, `mini/firmware-1602/main.py`, `mini/firmware-1602/lcd1602.py`, `pc/agent_lcd.py`,
 `pc/dsh_watch.py`, `pc/preview.py`. Keep code comments in Chinese like the existing files. Python on this
 machine: `D:\conda\miniconda3\python.exe` (has pyserial, zstandard, PIL).
 
@@ -10,10 +10,10 @@ Hardware: ESP32 running MicroPython 1.28, 1602A character LCD (HD44780, 16x2, 5x
 ROM A00, 8 CGRAM glyphs that can be redefined on the fly). Session keys start with `cc` (Claude Code),
 `cx` (Codex), `ds` (DeepSeek harness).
 
-## A. Firmware (lcd1602/) -> VERSION "0.1"
+## A. Firmware (mini/firmware-1602/) -> VERSION "0.1"
 
 Split so logic is testable on a PC: put everything except hardware setup and the serial loop into a new
-`lcd1602/ui.py` (pure logic + a class taking an lcd-like object with `show(row, bytes)` and
+`mini/firmware-1602/ui.py` (pure logic + a class taking an lcd-like object with `show(row, bytes)` and
 `glyph(idx, rows)` and a `led(value)` callback, and taking `now` in ms as an argument). `main.py` stays thin.
 Must run on MicroPython: no typing module, no dataclasses, use `time.ticks_ms/ticks_diff` only in main.py.
 
@@ -79,16 +79,16 @@ Must run on MicroPython: no typing module, no dataclasses, use `time.ticks_ms/ti
    all states for all three tools and a focus change.
 4. `preview.py`: update the `sheet` scenarios for the new layout (each tool's mascot, every state, both
    WAIT frames, big check, marquee, ribbon, focus on a tool with no session).
-5. New `pc/sim.py`: runs `lcd1602/ui.py` under CPython with a fake LCD and renders a contact sheet PNG of
+5. New `pc/sim.py`: runs `mini/firmware-1602/ui.py` under CPython with a fake LCD and renders a contact sheet PNG of
    the same scenarios WITHOUT hardware (reuse `preview.render` and its font loader). Run it, look at the
    PNG yourself if you can, and fix the artwork until each mascot and each state is recognisable.
-   Save the result as `lcd1602/preview-sim.png`.
+   Save the result as `mini/firmware-1602/preview-sim.png`.
 6. Add `pc/test_ui.py` (plain asserts, no pytest needed): layout strings for each state, marquee, focus
    override and expiry, eviction, bad commands. Run it and make it pass.
 
 ## C. Docs
 
-1. Update `lcd1602/README.md` for v0.1 (layout, states, focus, files, upload command now includes `ui.py`).
+1. Update `mini/firmware-1602/README.md` for v0.1 (layout, states, focus, files, upload command now includes `ui.py`).
 2. Write `docs/v0.0-记录.md` in Chinese: a short, plain record of version 0.0, faithful to these points
    from the owner (do not invent extra claims):
    - What 0.0 is: ESP32 + 1602 screen over USB; adapted Claude Code, Codex, DeepSeek harness; shows tool,

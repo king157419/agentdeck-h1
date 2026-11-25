@@ -129,7 +129,7 @@ KEY DENY UP          nonce=<shown_nonce> ms=<device_ms>[ offline=1]
 ### 5.1 目录结构
 
 ```text
-firmware/strip349/
+pro/firmware-strip349/
 ├── platformio.ini          # PlatformIO 配置（含 V2 默认环境与 V1 兼容环境、固定库版本）
 ├── include/
 │   ├── board_config.h      # Waveshare 3.49 V1/V2 引脚、QSPI、双 I2C、TCA9554 常量

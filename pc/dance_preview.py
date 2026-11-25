@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "lcd1602"))
+sys.path.insert(0, str(ROOT / "mini" / "firmware-1602"))
 from PIL import Image
 from ui import UI
 from sim import FakeLCD
@@ -25,7 +25,7 @@ def main():
     font = load_font()
     shots = [("%s idle t=%d ms" % (label, now), frame(tool, now, font))
              for tool, label in TOOLS for now in TIMES]
-    png = ROOT / "lcd1602" / "preview-dance.png"
+    png = ROOT / "mini" / "firmware-1602" / "preview-dance.png"
     contact_sheet(shots, columns=4).save(png)
     gif_frames = []
     for now in TIMES:
@@ -35,7 +35,7 @@ def main():
         for i, img in enumerate(imgs):
             page.paste(img, (0, i * h))
         gif_frames.append(page)
-    gif = ROOT / "lcd1602" / "preview-dance.gif"
+    gif = ROOT / "mini" / "firmware-1602" / "preview-dance.gif"
     gif_frames[0].save(gif, save_all=True, append_images=gif_frames[1:],
                        duration=450, loop=0)
     print("Wrote %s and %s" % (png, gif))

@@ -1,6 +1,6 @@
 # 桌面小画 · Wokwi 仿真（经典 ESP32 + ILI9341）
 
-把 `sim/index.html` 里的「星图」「小窗」两种画面移植成真实固件。
+把 `../sim-web/index.html` 里的「星图」「小窗」两种画面移植成真实固件。
 可在 wokwi.com 网页版跑，也可**本地用 PlatformIO 编译 + VS Code 的 Wokwi 插件仿真**。
 Wokwi 只有 ILI9341 240×320，所以只在左上 240×240 作画，其余涂黑。
 

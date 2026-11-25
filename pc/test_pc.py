@@ -9,7 +9,7 @@ from unittest.mock import patch
 import agent_lcd
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "lcd1602"))
+sys.path.insert(0, str(ROOT / "mini" / "firmware-1602"))
 import ui
 from test_ui import FakeLCD
 
@@ -112,7 +112,7 @@ def test_firmware_loop():
     with patch.dict(sys.modules, modules), patch.object(sys, "stdin", SimpleNamespace(read=read)), \
             contextlib.redirect_stdout(output):
         try:
-            exec(compile((ROOT / "lcd1602/main.py").read_text(encoding="utf-8"), "main.py", "exec"), namespace)
+            exec(compile((ROOT / "mini/firmware-1602/main.py").read_text(encoding="utf-8"), "main.py", "exec"), namespace)
         except KeyboardInterrupt:
             pass
     assert "err line too long" in output.getvalue()

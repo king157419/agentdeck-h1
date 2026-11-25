@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "lcd1602"))
+sys.path.insert(0, str(ROOT / "mini" / "firmware-1602"))
 from ui import UI
 from preview import SHEET, load_font, render, contact_sheet
 
@@ -36,7 +36,7 @@ def simulate():
 
 
 def main():
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "lcd1602" / "preview-sim.png"
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "mini" / "firmware-1602" / "preview-sim.png"
     simulate().save(output)
     print("Rendered %d scenarios -> %s" % (len(SHEET), output))
 

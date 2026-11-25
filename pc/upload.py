@@ -1,5 +1,5 @@
 """把 .py 文件传到跑 MicroPython 的板子上，然后软重启。
-用法： python upload.py COM4 ..\\lcd1602\\lcd1602.py ..\\lcd1602\\ui.py ..\\lcd1602\\main.py
+用法： python upload.py COM4 ..\\mini\\firmware-1602\\lcd1602.py ..\\mini\\firmware-1602\\ui.py ..\\mini\\firmware-1602\\main.py
 """
 import os
 import sys

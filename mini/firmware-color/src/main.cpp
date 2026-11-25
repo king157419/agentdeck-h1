@@ -1,5 +1,5 @@
 // 桌面小画 · H1 · Wokwi 仿真固件 (经典 ESP32 + ILI9341)
-// 画面逻辑移植自 sim/index.html：只用 矩形 / 点 / 线 / 圆，RGB565，目标 20 帧/秒。
+// 画面逻辑移植自 mini/sim-web/index.html：只用 矩形 / 点 / 线 / 圆，RGB565，目标 20 帧/秒。
 //
 // 渲染方式（为了让仿真器里的 SPI 不被整屏刷新拖死）：
 //   1. 切换画面 / 状态时：整幅 240x240 刷一次（分条带）。
@@ -466,7 +466,7 @@ static void clearVacant() { for (int i = 0; i < NWIN; i++) slotVac[i] = false; }
 static int countVacant() { int n = 0; for (int i = 0; i < NWIN; i++) if (slotVac[i]) n++; return n; }
 
 // ========================================================================
-//  画面：小楼（多会话）—— 移植自 sim/index.html 的 Town
+//  画面：小楼（多会话）—— 移植自 mini/sim-web/index.html 的 Town
 //  逻辑画布 120x120，1 画素 = 2x2 屏幕像素。
 //  bgImg  = 背景底图（只在布局变化时重画）
 //  curImg = 当前画面（每帧只改变了的部分）；改过的 4x4 画素小块记入脏表，帧末合并成矩形、放大 2 倍一次写屏

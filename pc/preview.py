@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 import agent_lcd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-FONT_C = os.path.join(HERE, "..", "wokwi", ".pio", "libdeps", "esp32dev",
+FONT_C = os.path.join(HERE, "..", "mini", "firmware-color", ".pio", "libdeps", "esp32dev",
                       "Adafruit GFX Library", "glcdfont.c")
 PX, GAP, CELL_GAP, PAD = 5, 1, 5, 14
 BG, OFF, ON = (24, 52, 200), (34, 66, 222), (236, 244, 255)

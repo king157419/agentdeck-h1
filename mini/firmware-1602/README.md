@@ -63,9 +63,9 @@ focus -            恢复自动优先级
 
 | 文件 | 作用 |
 |---|---|
-| `lcd1602/main.py` | 硬件初始化、串口循环和可跨时钟回绕的毫秒累计 |
-| `lcd1602/ui.py` | 可在 CPython 测试的会话、命令、布局和动画逻辑 |
-| `lcd1602/lcd1602.py` | LCD 驱动 |
+| `mini/firmware-1602/main.py` | 硬件初始化、串口循环和可跨时钟回绕的毫秒累计 |
+| `mini/firmware-1602/ui.py` | 可在 CPython 测试的会话、命令、布局和动画逻辑 |
+| `mini/firmware-1602/lcd1602.py` | LCD 驱动 |
 | `pc/agent_lcd.py` | 钩子、串口发送、自检、演示；保证统一 daemon 启动 |
 | `pc/daemon.py` | 单进程合并 DeepSeek 日志和前台窗口监视，绑定 `127.0.0.1:47613` 保证单实例 |
 | `pc/dsh_watch.py` | DeepSeek 压缩日志解析与 `Watcher.tick()`；旧入口仍能运行统一 daemon |
@@ -90,13 +90,13 @@ python pc/sim.py
 下面这些由使用者连接硬件后运行（本次软件实现未运行）：
 
 ```text
-python pc/upload.py COM4 lcd1602/lcd1602.py lcd1602/ui.py lcd1602/main.py
+python pc/upload.py COM4 mini/firmware-1602/lcd1602.py mini/firmware-1602/ui.py mini/firmware-1602/main.py
 python pc/agent_lcd.py doctor
 python pc/agent_lcd.py demo
 python pc/agent_lcd.py send "focus cx"
 python pc/daemon.py -v
-python pc/preview.py now lcd1602/preview.png
-python pc/preview.py sheet lcd1602/preview-board.png
+python pc/preview.py now mini/firmware-1602/preview.png
+python pc/preview.py sheet mini/firmware-1602/preview-board.png
 ```
 
 `doctor` 报告板子、钩子和统一 daemon；`demo` 演示三个工具的全部状态和焦点切换。上传前须让电脑端停止占用串口。`preview.py sheet` 和 `demo` 都会清空已有会话。
@@ -155,7 +155,7 @@ python pc/deck_keymap.py restore research/keymap-backup-<时间>.json
 python pc/test_deck_keymap.py
 ```
 
-**当前设备不能通过这个工具备份或改写。** 只读解包 `D:\VIA-C\resources\app.asar` 后确认，安装的 VIA-C 0.3.5 只筛选 `0xFF60/0x61`，当前 `4132:2107` 是 `0xFF00/0x01`；随附定义中没有该 VID/PID，本机也没有补充定义的缓存。源码中的旋钮表是三种 custom mode，没有证据对应本机四个物理旋钮和各层映射。命令编号也与标准 VIA 不同，不能尝试套用。详情及源码行号见 [`research/via-c-protocol.md`](../research/via-c-protocol.md)。
+**当前设备不能通过这个工具备份或改写。** 只读解包 `D:\VIA-C\resources\app.asar` 后确认，安装的 VIA-C 0.3.5 只筛选 `0xFF60/0x61`，当前 `4132:2107` 是 `0xFF00/0x01`；随附定义中没有该 VID/PID，本机也没有补充定义的缓存。源码中的旋钮表是三种 custom mode，没有证据对应本机四个物理旋钮和各层映射。命令编号也与标准 VIA 不同，不能尝试套用。详情及源码行号见 [`research/via-c-protocol.md`](../../research/via-c-protocol.md)。
 
 因此上述四个硬件命令目前都会枚举目标 HID 后以 `BLOCKED`、退出码 `2` 结束，**不打开接口、不发送报文、不创建键位备份、不修改键盘**；没有 `--force` 选项。`restore` 先检查 JSON 文件，随后也受同一限制。2026-11-17 实际已改矩阵位置：**无**。没有真实备份文件，也不需要恢复；上面的恢复命令只是未来有有效备份时的用法模板。
 

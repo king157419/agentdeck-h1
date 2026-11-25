@@ -2,7 +2,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lcd1602"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "mini" / "firmware-1602"))
 from ui import UI, ART, FRAMES, DANCE, DANCE_FRAMES, TTL, clean, shift, to_glyphs, marquee
 
 
