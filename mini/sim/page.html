@@ -358,6 +358,8 @@ footer { font-size: 13px; color: var(--muted); }
     img.height = Math.round(size.h);
     img.style.width = `${size.w}px`;
     img.style.height = `${size.h}px`;
+    // 显示器比屏幕粗时，按实物大小只能丢像素；这时平滑缩小，比硬丢像素更接近肉眼看到的样子。
+    if (state.mode === "real" && size.w * (window.devicePixelRatio || 1) < v.width) img.style.imageRendering = "auto";
     const mm = state.mode === "pixel" ? size.w / v.active_area_mm.width : state.pxmm;
     if (kind === "glass") {
       const glass = v.case.glass;
@@ -390,7 +392,8 @@ footer { font-size: 13px; color: var(--muted); }
       tile.className = "tile";
       tile.setAttribute("aria-pressed", String(id === state.selected));
       tile.appendChild(buildStage(id, v, size));
-      const zoom = size.factor ? ` · 放大 ${size.factor}×` : "";
+      const kept = Math.min(100, Math.round((100 * size.w * (window.devicePixelRatio || 1)) / v.width));
+      const zoom = size.factor ? ` · 放大 ${size.factor}×` : kept < 100 ? ` · 只显示出 ${kept}% 像素` : "";
       const label = document.createElement("div");
       label.className = "label";
       label.innerHTML = `<b>${esc(v.name)}</b><span class="mono">${v.width}×${v.height} · ${Math.round(v.ppi)} PPI · ${v.size_in}″${zoom}</span><br>` +
@@ -399,8 +402,11 @@ footer { font-size: 13px; color: var(--muted); }
       tile.addEventListener("click", () => select(id, true));
       bench.appendChild(tile);
     }
+    const ppi = Math.round(state.pxmm * (window.devicePixelRatio || 1) * 25.4);
     $("#bench-note").textContent = state.mode === "real"
-      ? "垫子上一大格是 10 mm。没校准时按普通显示器估算；点“校准实物大小”用银行卡对一下更准。点一块屏看它的详情。"
+      ? `垫子上一大格是 10 mm。你这块显示器大约 ${ppi} PPI，彩屏是 188–261 PPI，比显示器细得多：按实物大小显示时，` +
+        `显示器只画得出一半左右的像素，所以看着糊，真机不会糊。想看真实清晰度，用手机打开本页（手机一般 400 PPI 以上），` +
+        `再点“校准实物大小”对一下银行卡。`
       : "每块屏按整数倍放大，能看清像素颗粒和字形。点一块屏看它的详情。";
   }
 
@@ -584,16 +590,42 @@ footer { font-size: 13px; color: var(--muted); }
     let current = null, libs = null, token = 0;
     async function load() {
       if (!libs) {
-        const [THREE, controls] = await Promise.all([import("three"), import("three/addons/controls/OrbitControls.js")]);
-        libs = { THREE, OrbitControls: controls.OrbitControls };
+        const [THREE, controls, room] = await Promise.all([import("three"),
+          import("three/addons/controls/OrbitControls.js"), import("three/addons/environments/RoomEnvironment.js")]);
+        libs = { THREE, OrbitControls: controls.OrbitControls, RoomEnvironment: room.RoomEnvironment };
       }
       return libs;
+    }
+    // 屏幕贴图：先把原生画面按整数倍放大到 ~1024 像素（不插值），再交给显卡做多级纹理。
+    // 这样镜头拉近时像素边缘是硬的，拉远时又能平滑缩小，不会像直接线性缩放那样糊成一片。
+    async function crispTexture(THREE, renderer, url) {
+      const image = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+      });
+      const scale = Math.max(1, Math.floor(1024 / Math.max(image.naturalWidth, image.naturalHeight)));
+      const canvas = document.createElement("canvas");
+      canvas.width = image.naturalWidth * scale;
+      canvas.height = image.naturalHeight * scale;
+      const context = canvas.getContext("2d");
+      context.imageSmoothingEnabled = false;
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.generateMipmaps = true;
+      texture.minFilter = THREE.LinearMipmapLinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return texture;
     }
     function dispose() {
       if (!current) return;
       cancelAnimationFrame(current.frame);
       current.observer.disconnect();
       current.controls.dispose();
+      current.pmrem.dispose();
       current.renderer.dispose();
       current.renderer.domElement.remove();
       current = null;
@@ -610,7 +642,7 @@ footer { font-size: 13px; color: var(--muted); }
       if (!holder || !info) return;
       let L;
       try { L = await load(); } catch (error) { if (hint) hint.textContent = "3D 库没加载上，先看预览图"; return; }
-      const { THREE, OrbitControls } = L;
+      const { THREE, OrbitControls, RoomEnvironment } = L;
       // 网格是 case.py 从 STL 转出来的 JSON：三角形顶点，float32 小端，base64。
       const loadMesh = async (name) => {
         const data = await (await fetch(`hw/${id}/${name}`)).json();
@@ -622,15 +654,28 @@ footer { font-size: 13px; color: var(--muted); }
       try {
         const files = [...info.parts.map((p) => ({ ...p, kind: "part" })), ...info.visual.map((p) => ({ ...p, kind: "visual" }))];
         const geometries = await Promise.all(files.map((file) => loadMesh(file.mesh)));
-        const texture = await new THREE.TextureLoader().loadAsync(textureFor(id, state.scene));
         if (mine !== token) return;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        const texture = await crispTexture(THREE, renderer, textureFor(id, state.scene));
+        if (mine !== token) { renderer.dispose(); return; }
         const scene = new THREE.Scene();
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x8a909a, 1.7));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.5);
-        sun.position.set(-80, 140, 160);
+        // 室内环境光照：给 PLA 和玻璃正常的反光，不再是平的颜色块。
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa1ab, 0.35));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+        sun.position.set(-70, 160, 120);
+        sun.castShadow = true;
+        sun.shadow.mapSize.set(2048, 2048);
+        sun.shadow.radius = 6;
+        sun.shadow.bias = -0.0004;
+        Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 600 });
         scene.add(sun);
         const group = new THREE.Group();
         group.rotation.x = -Math.PI / 2; // CAD 是 Z 朝上，three.js 是 Y 朝上
@@ -641,30 +686,54 @@ footer { font-size: 13px; color: var(--muted); }
           geometry.computeVertexNormals();
           if (file.kind === "visual" && surface) return; // 实心屏后面的零件看不见，不画
           const see = file.kind === "visual" && file.opacity < 1;
-          const material = new THREE.MeshStandardMaterial({
-            color: file.kind === "part" ? 0xE9E6DF : file.color, roughness: see ? 0.1 : 0.78, metalness: 0,
-            transparent: see, opacity: see ? file.opacity : 1, depthWrite: !see, side: see ? THREE.DoubleSide : THREE.FrontSide });
-          group.add(new THREE.Mesh(geometry, material));
+          const material = see
+            ? new THREE.MeshPhysicalMaterial({ color: file.color, roughness: 0.04, metalness: 0, transmission: 1,
+                thickness: file.name === "prism" ? 25 : 1.2, ior: 1.5, transparent: true, opacity: 1,
+                depthWrite: false, side: THREE.DoubleSide })
+            : new THREE.MeshStandardMaterial({ color: file.kind === "part" ? 0xEDEAE3 : file.color,
+                roughness: file.kind === "part" ? 0.62 : 0.45, metalness: 0 });
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.castShadow = !see;
+          mesh.receiveShadow = !see;
+          group.add(mesh);
         });
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.magFilter = THREE.NearestFilter;
-        texture.minFilter = THREE.LinearFilter;
-        texture.generateMipmaps = false;
+        // 桌面：只接影子，不画颜色。镜头取景之后再放进场景，免得 400mm 的地面把取景范围撑大。
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.16 }));
+        ground.receiveShadow = true;
+
         const s = info.screen;
         const glow = s.display !== "surface";
-        const screenMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false,
-          depthWrite: !glow, side: THREE.DoubleSide, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending });
-        const plane = new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height), screenMaterial);
         const n = new THREE.Vector3(...s.normal).normalize();
         const up = new THREE.Vector3(...s.up).normalize();
         const right = new THREE.Vector3().crossVectors(up, n).normalize();
-        plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, n));
-        plane.position.copy(new THREE.Vector3(...s.center).addScaledVector(n, 0.06));
-        group.add(plane);
+        const facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, n));
+        const place = (mesh, lift) => {
+          mesh.quaternion.copy(facing);
+          mesh.position.copy(new THREE.Vector3(...s.center).addScaledVector(n, lift));
+          group.add(mesh);
+          return mesh;
+        };
+        if (!glow) {
+          // 实心屏：可视区外一圈黑边（屏幕玻璃的黑框），面上再盖一层会反光的玻璃。
+          const border = s.round
+            ? new THREE.CircleGeometry(s.width / 2 + 0.8, 96)
+            : new THREE.PlaneGeometry(s.width + 1.6, s.height + 1.6);
+          place(new THREE.Mesh(border, new THREE.MeshBasicMaterial({ color: 0x07090c })), 0.02);
+          const cover = s.round ? new THREE.CircleGeometry(s.width / 2 + 0.8, 96) : new THREE.PlaneGeometry(s.width + 1.6, s.height + 1.6);
+          place(new THREE.Mesh(cover, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0,
+            transmission: 1, thickness: 0.5, ior: 1.5, transparent: true })), 0.12);
+        }
+        // 实心屏的画面走不透明通道（玻璃盖板的透射才看得见它）；圆屏外圈用 alphaTest 裁掉。
+        // 透明屏和棱镜里的画面是发光叠加，不写深度。
+        const screenMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: glow, alphaTest: glow ? 0 : 0.5,
+          toneMapped: false, depthWrite: !glow, side: THREE.DoubleSide,
+          blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+        const plane = place(new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height), screenMaterial), 0.06);
 
         const box = new THREE.Box3().setFromObject(group);
         const center = box.getCenter(new THREE.Vector3());
         const radius = box.getSize(new THREE.Vector3()).length() / 2;
+        group.add(ground);
         const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 2000);
         const direction = new THREE.Vector3(0.62, 0.42, 1).normalize();
         camera.position.copy(center).addScaledVector(direction, radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05);
@@ -689,7 +758,7 @@ footer { font-size: 13px; color: var(--muted); }
         const observer = new ResizeObserver(resize);
         observer.observe(holder);
         resize();
-        current = { renderer, controls, observer, frame: 0, plane, id, THREE };
+        current = { renderer, controls, observer, frame: 0, plane, id, THREE, pmrem };
         const tick = () => {
           controls.update();
           renderer.render(scene, camera);
@@ -702,13 +771,9 @@ footer { font-size: 13px; color: var(--muted); }
     }
     async function setScene(scene) {
       if (!current) return;
-      const { THREE, plane, id } = current;
+      const { THREE, plane, id, renderer } = current;
       try {
-        const texture = await new THREE.TextureLoader().loadAsync(textureFor(id, scene));
-        texture.colorSpace = THREE.SRGBColorSpace;
-        texture.magFilter = THREE.NearestFilter;
-        texture.minFilter = THREE.LinearFilter;
-        texture.generateMipmaps = false;
+        const texture = await crispTexture(THREE, renderer, textureFor(id, scene));
         if (!current || current.plane !== plane) return;
         plane.material.map.dispose();
         plane.material.map = texture;
