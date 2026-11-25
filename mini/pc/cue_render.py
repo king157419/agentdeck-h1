@@ -207,20 +207,37 @@ def idle(canvas, width, y):
         canvas.text("等你开工", (28, y + 33, width - 28, y + 55), MUTED, 17, center=True)
 
 
-def approval(canvas, pending, t, box, *, full=False):
+def waiting_session(state):
+    """审批对应的会话；找不到时返回 None。"""
+    if not state.pending:
+        return None
+    return next((s for s in state.sessions if s.id == state.pending.session_id), None)
+
+
+def approval(canvas, state, t, box, *, full=False):
+    pending = state.pending
     x, y, right, bottom = box
     color = risk_color(pending, t)
+    who = waiting_session(state)
+    badge, brand = agent(who) if who else ("??", AGENT["other"][1])
     canvas.draw.rounded_rectangle((x, y, right - 1, bottom - 1), radius=9,
                                   outline=color, width=2)
     canvas.pixels(ICONS["ASK"], x + 12, y + 12, 2, color)
-    canvas.text(f"等待审批  /  {pending.risk}", (x + 30, y + 12, right - 10, y + 31),
+    if not full:
+        # 竖屏：标题行直接写明是谁在等，下面的会话列表还有完整信息。
+        canvas.text(f"{badge} 等你批准 · {pending.risk}", (x + 30, y + 12, right - 10, y + 31),
+                    color, 15, bold=True)
+        canvas.wrap(pending.command, (x + 12, y + 34, right - 12, bottom - 5), INK, 14, 2, 18)
+        return
+    canvas.text(f"等你批准  /  {pending.risk}", (x + 30, y + 12, right - 10, y + 31),
                 color, 15, bold=True)
-    if full:
-        canvas.text("待执行命令", (x + 12, y + 54, right - 12, y + 72), MUTED, 13)
-    start = y + (84 if full else 34)
-    command_right = right - 12 if full else min(x + 182, right - 12)
-    canvas.wrap(pending.command, (x + 12, start, command_right, bottom - 5),
-                INK, 20 if full else 14, 3 if full else 2, 29 if full else 18)
+    # 方屏整屏审批：第二行是 agent 徽标 + 会话标题，让人一眼知道是谁在等。
+    canvas.draw.rounded_rectangle((x + 12, y + 42, x + 40, y + 62), radius=4, fill=brand)
+    canvas.text(badge, (x + 12, y + 46, x + 41, y + 60), "#0C111A", 12, bold=True, center=True)
+    title = (who.title or who.project) if who else ""
+    canvas.text(title, (x + 48, y + 42, right - 12, y + 62), INK, 16, bold=True)
+    canvas.text("待执行命令", (x + 12, y + 76, right - 12, y + 92), MUTED, 13)
+    canvas.wrap(pending.command, (x + 12, y + 98, right - 12, bottom - 5), INK, 20, 3, 29)
 
 
 def tall(canvas, state, t):
@@ -232,7 +249,7 @@ def tall(canvas, state, t):
     canvas.draw.line((9, 38, 230, 38), fill=PANEL)
     y = 43
     if state.pending:
-        approval(canvas, state.pending, t, (8, y, 232, y + 76))
+        approval(canvas, state, t, (8, y, 232, y + 76))
         y += 80
     elif not sessions:
         idle(canvas, 240, 139)
@@ -262,7 +279,7 @@ def brighter(color):
 
 def square(canvas, state, t, holo):
     if state.pending:
-        approval(canvas, state.pending, t, (7, 7, 233, 233), full=True)
+        approval(canvas, state, t, (7, 7, 233, 233), full=True)
         return
     sessions = ordered(state)
     if not sessions:
@@ -320,14 +337,15 @@ def round_screen(canvas, state, t):
 
 
 def mono_screen(canvas, state, t):
+    # OLED 不做大面积反色：普通 OLED 会烧屏，透明 OLED 会变成一整块蓝板、看不出透明。
     if state.pending:
-        canvas.image.paste(255, (0, 0, 128, 64))
-        border = state.pending.risk == "HIGH" and int(t * 2) % 2 == 0
-        if border:
-            canvas.draw.rectangle((0, 0, 127, 63), outline=0)
-        canvas.text(f"等待审批  {state.pending.risk}", (4, 5, 124, 21), 0, 12)
-        canvas.draw.line((4, 22, 123, 22), fill=0)
-        canvas.wrap(state.pending.command, (4, 27, 124, 60), 0, 12, 2, 15)
+        who = waiting_session(state)
+        badge = agent(who)[0] if who else "??"
+        if state.pending.risk != "HIGH" or int(t * 2) % 2 == 0:
+            canvas.draw.rectangle((0, 0, 127, 63), outline=255)
+        canvas.text(f"{badge} 等你批准 {state.pending.risk}", (4, 4, 124, 17), 255, 12)
+        canvas.draw.line((4, 19, 123, 19), fill=255)
+        canvas.wrap(state.pending.command, (4, 24, 124, 60), 255, 12, 2, 16)
         return
     sessions = ordered(state)
     if not sessions:
@@ -341,11 +359,11 @@ def mono_screen(canvas, state, t):
         y = 17 + index * 15
         badge, _ = agent(session)
         if session.focused:
-            canvas.draw.rectangle((1, y, 126, y + 13), fill=255)
-        color = 0 if session.focused else 255
-        canvas.pixels(ICONS[session.status], 4, y + 3, color=color)
-        canvas.text(badge, (12, y + 1, 27, y + 14), color, 12)
-        canvas.text(session.title or session.project, (29, y + 1, 125, y + 14), color, 12)
+            # 焦点行只在最左边画一根竖条。
+            canvas.draw.rectangle((0, y + 1, 1, y + 12), fill=255)
+        canvas.pixels(ICONS[session.status], 4, y + 3)
+        canvas.text(badge, (12, y + 1, 27, y + 14), 255, 12)
+        canvas.text(session.title or session.project, (29, y + 1, 125, y + 14), 255, 12)
 
 
 def nano(canvas, state, t):

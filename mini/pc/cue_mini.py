@@ -4,6 +4,7 @@ import argparse
 import json
 import math
 import os
+import sys
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Event, Thread
@@ -108,6 +109,26 @@ def read_hub(opener):
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         pass
     return None
+
+
+def hub_or_demo():
+    """给 run 用的状态源：中枢连得上就用真数据，否则放 demo 时间线。"""
+    opener = build_opener(ProxyHandler({}))
+    started = monotonic()
+
+    def next_state():
+        seconds = monotonic() - started
+        hub = read_hub(opener)
+        if hub is not None:
+            return hub, seconds, "Hub /state"
+        return demo(seconds), seconds, "demo"
+
+    return next_state
+
+
+def demo_at(seconds):
+    """给 run --dry-run 用的状态源：固定时刻的 demo 画面，结果可复现。"""
+    return demo(seconds), seconds, "demo"
 
 
 def poll_hub(results, stop):
@@ -303,6 +324,10 @@ def simulate(variants, requested_scale, exit_after):
 
 
 def main():
+    # 输出被管道转走时 Windows 默认不是 UTF-8，中文会直接报错。
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("export", help="导出原生分辨率的 PNG、GIF 和比较图")
@@ -313,11 +338,30 @@ def main():
     selection.add_argument("--all", action="store_true")
     sim.add_argument("--px-per-mm", type=positive_float, help="手动指定每毫米的显示像素数")
     sim.add_argument("--exit-after", type=positive_float, help="指定秒数后自动退出")
+    run = commands.add_parser("run", help="把画面经 USB 发给真机；--dry-run 只统计字节数")
+    run.add_argument("--port", help="设备串口，例如 COM5")
+    run.add_argument("--variant", choices=VARIANTS,
+                     help="真机默认按握手自动识别；--dry-run 时必须指定")
+    run.add_argument("--fps", type=positive_float, default=5, help="每秒推送次数，默认 5")
+    run.add_argument("--dry-run", action="store_true", help="不开串口，模拟推送 demo")
+    run.add_argument("--seconds", type=positive_float, default=16, help="--dry-run 模拟时长")
+    run.add_argument("--out", help="--dry-run 时把所有包写进这个文件")
     args = parser.parse_args()
     if args.command == "export":
         export()
     elif args.command == "calibrate":
         calibrate()
+    elif args.command == "run":
+        from cue_serial import dry_run, run as run_device
+
+        if args.dry_run:
+            if not args.variant:
+                parser.error("--dry-run 需要 --variant")
+            dry_run(args.variant, demo_at, seconds=args.seconds, fps=args.fps, out=args.out)
+        else:
+            if not args.port:
+                parser.error("真机模式需要 --port，例如 --port COM5")
+            run_device(args.port, hub_or_demo(), fps=args.fps, override=args.variant)
     else:
         variants = VARIANTS.values() if args.all else [VARIANTS[args.variant]]
         simulate(variants, args.px_per_mm, args.exit_after)

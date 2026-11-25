@@ -63,6 +63,19 @@ class RenderTests(unittest.TestCase):
                 self.assertNotEqual(render(state, variant, 0).tobytes(),
                                     render(state, variant, .5).tobytes())
 
+    def test_transparent_screens_stay_dark(self):
+        # 透明屏（glass 的不亮像素、holo 棱镜里的黑色）要大部分保持“透明”。
+        times = [index * 0.5 for index in range(DEMO_SECONDS * 2)]
+        for key in ("glass", "holo"):
+            variant = VARIANTS[key]
+            states = [(name, state, 0) for name, state in SCENARIOS.items()]
+            states += [(f"demo@{t}", demo(t), t) for t in times]
+            for name, state, seconds in states:
+                with self.subTest(variant=key, scene=name):
+                    frame = render(state, variant, seconds).convert("L")
+                    lit = sum(1 for value in frame.tobytes() if value > 8)
+                    self.assertLess(lit / (frame.width * frame.height), 0.35)
+
     def test_device_mirror(self):
         for key, variant in VARIANTS.items():
             with self.subTest(variant=key):
