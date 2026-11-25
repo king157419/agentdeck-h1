@@ -401,6 +401,27 @@ def render(state, variant, t, *, overflows=None):
     return canvas.image
 
 
+def perceived_view(img, variant):
+    """人眼看到的样子（RGBA）：单色屏上色；透明屏不亮的地方透明；圆屏外面透明。给网页用。"""
+    if img.mode == "1":
+        lit = Image.new("RGBA", img.size, variant["pixel_color"])
+        off = (0, 0, 0, 0) if variant["transparent"] else (5, 8, 12, 255)
+        view = Image.new("RGBA", img.size, off)
+        view.paste(lit, mask=img)
+        return view
+    view = img.convert("RGBA")
+    if variant["transparent"]:
+        # 棱镜里黑色是透明的：按亮度给透明度，暗边自然变淡，看上去像发光的浮空画面。
+        glow = img.convert("RGB").point(lambda value: min(255, value * 2))
+        red, green, blue = glow.split()
+        view.putalpha(ImageChops.lighter(ImageChops.lighter(red, green), blue))
+    elif variant["shape"] == "round":
+        mask = Image.new("L", img.size)
+        ImageDraw.Draw(mask).ellipse((0, 0, img.width - 1, img.height - 1), fill=255)
+        view.putalpha(mask)
+    return view
+
+
 def device_frame(img, variant):
     """应用设备光路需要的变换，保留观察者视角的原帧。"""
     return ImageOps.mirror(img) if variant["mirror"] else img

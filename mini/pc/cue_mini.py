@@ -13,7 +13,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 
-from cue_render import render
+from cue_render import perceived_view, render
 from cue_state import HUB_URL, VARIANTS, from_hub_state
 from scenarios import DEMO_SECONDS, SCENARIOS, demo
 
@@ -25,7 +25,7 @@ NEAREST = Image.Resampling.NEAREST
 FRAME_MS = 100
 
 
-def export_demo(variant, path):
+def export_demo(variant, path, view_path=None):
     frames, durations = [], []
     previous = None
     for ms in range(0, DEMO_SECONDS * 1000, FRAME_MS):
@@ -40,6 +40,11 @@ def export_demo(variant, path):
         durations.append(FRAME_MS)
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations,
                    loop=0, optimize=True)
+    if view_path is not None:
+        # 网页用：人眼看到的样子，带透明度，无损动画 WebP。
+        views = [perceived_view(frame, variant) for frame in frames]
+        views[0].save(view_path, save_all=True, append_images=views[1:], duration=durations,
+                      loop=0, lossless=True)
 
 
 def contact_sheet(rows):
@@ -83,10 +88,11 @@ def export():
             image = render(state, variant, 0)
             path = folder / f"{name}.png"
             image.save(path)
+            perceived_view(image, variant).save(folder / f"view_{name}.png")
             names.append(path.name)
             images.append(image.resize((image.width * scale, image.height * scale), NEAREST))
         gif = folder / "demo.gif"
-        export_demo(variant, gif)
+        export_demo(variant, gif, folder / "view.webp")
         rows.append((variant, scale, images))
         location = folder.relative_to(SIM_DIR.parent.parent).as_posix()
         print(f"{location}/  {', '.join(names)}, {gif.name} ({gif.stat().st_size:,} bytes)")

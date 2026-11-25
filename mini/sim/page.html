@@ -1,0 +1,735 @@
+<title>Cue Mini 样机</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<script type="importmap">
+{"imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<style>
+/* 布局：开头是一块带毫米网格的切割垫，7 块屏按真实大小摆在上面；下面是选中那款的详情、对比表、软件说明。 */
+:root {
+  --bg: #EDF0F3;
+  --surface: #FFFFFF;
+  --ink: #151A20;
+  --muted: #5B6672;
+  --line: #D3D9E0;
+  --accent: #2D5BFF;
+  --accent-ink: #FFFFFF;
+  --chip: #E5E9EE;
+  --mat: #D9E0E6;
+  --mat-minor: rgba(24, 44, 64, 0.07);
+  --mat-major: rgba(24, 44, 64, 0.16);
+  --bezel: #0B0F14;
+  --run: #22C55E;
+  --ask: #F59E0B;
+  --done: #3B82F6;
+  --err: #EF4444;
+  --font-display: "Space Grotesk", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-body: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "SF Mono", monospace;
+  --mm: 3.7795px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1115; --surface: #161A20; --ink: #E6E9ED; --muted: #98A2AE; --line: #29303A;
+    --accent: #7D9BFF; --accent-ink: #0E1115; --chip: #222831; --mat: #1A1F26;
+    --mat-minor: rgba(255, 255, 255, 0.04); --mat-major: rgba(255, 255, 255, 0.09); --bezel: #05070A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1115; --surface: #161A20; --ink: #E6E9ED; --muted: #98A2AE; --line: #29303A;
+  --accent: #7D9BFF; --accent-ink: #0E1115; --chip: #222831; --mat: #1A1F26;
+  --mat-minor: rgba(255, 255, 255, 0.04); --mat-major: rgba(255, 255, 255, 0.09); --bezel: #05070A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.1; }
+h2 { font-size: 22px; }
+h3 { font-size: 16px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 32px; }
+header.top .lede { max-width: 60ch; margin-top: 10px; color: var(--muted); }
+header.top .meta { font-size: 13px; color: var(--muted); text-align: right; }
+@media (max-width: 640px) { header.top .meta { text-align: left; } }
+
+/* 控件 */
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 999px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-size: 14px; color: var(--muted); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.link-btn { border: 0; background: none; color: var(--accent); cursor: pointer; padding: 6px 2px; font-size: 14px; }
+
+/* 切割垫 */
+.mat {
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(var(--mat-major) 1px, transparent 1px), linear-gradient(90deg, var(--mat-major) 1px, transparent 1px),
+    linear-gradient(var(--mat-minor) 1px, transparent 1px), linear-gradient(90deg, var(--mat-minor) 1px, transparent 1px);
+  background-size: calc(var(--mm) * 10) calc(var(--mm) * 10), calc(var(--mm) * 10) calc(var(--mm) * 10),
+                   calc(var(--mm) * 2) calc(var(--mm) * 2), calc(var(--mm) * 2) calc(var(--mm) * 2);
+  border-radius: 14px; padding: 28px 20px 20px; overflow-x: auto;
+}
+.mat.pixel { background-size: 24px 24px, 24px 24px, 6px 6px, 6px 6px; }
+.bench { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 28px 26px; justify-content: center; }
+.tile { border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; }
+.tile .label { text-align: center; font-size: 13px; line-height: 1.45; }
+.tile .label b { font-family: var(--font-display); font-size: 14px; display: block; }
+.tile[aria-pressed="true"] .label b { color: var(--accent); }
+.tile[aria-pressed="true"] .stage { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+.stage { position: relative; display: grid; place-items: center; }
+.stage img { display: block; image-rendering: pixelated; image-rendering: crisp-edges; max-width: none; }
+.stage.surface { background: var(--bezel); border-radius: 4px; box-shadow: 0 6px 14px rgba(0, 0, 0, .22); }
+.stage.round { background: var(--bezel); border-radius: 50%; box-shadow: 0 6px 14px rgba(0, 0, 0, .22); }
+.stage.glass { background: linear-gradient(135deg, rgba(220, 242, 250, .34), rgba(190, 225, 238, .14) 55%, rgba(255, 255, 255, .26));
+  border: 1px solid rgba(120, 170, 190, .55); border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+.stage.glass img { position: absolute; }
+/* 透明屏在亮的垫子上对比度很低（实物在亮处也是这样）；加一圈暗边，网页上才看得清。 */
+.stage.glass img, .stage.holo img { filter: drop-shadow(0 0 1px rgba(6, 30, 48, .85)) drop-shadow(0 0 2px rgba(6, 30, 48, .45)); }
+.stage.holo { background: linear-gradient(150deg, rgba(215, 240, 248, .30), rgba(170, 215, 230, .10));
+  border: 1px solid rgba(120, 170, 190, .6); box-shadow: inset 0 0 18px rgba(255, 255, 255, .18); }
+.chip { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+.price { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* 校准 */
+.calib { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+.card-shape { width: calc(var(--mm) * 85.6); height: calc(var(--mm) * 54); border-radius: calc(var(--mm) * 3.2);
+  background: linear-gradient(135deg, #2F4C6B, #1B2C40); color: #fff; display: grid; place-items: center; font-size: 13px; max-width: 100%; }
+.calib label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; min-width: 220px; flex: 1; }
+
+/* 详情 */
+.detail { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 28px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+@media (max-width: 860px) { .detail { grid-template-columns: minmax(0, 1fr); padding: 16px; } }
+.detail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
+.detail-head .sub { color: var(--muted); }
+.viewer { position: relative; aspect-ratio: 4 / 3; width: 100%; max-width: 100%; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, var(--surface), var(--chip)); border: 1px solid var(--line); }
+.viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.viewer .fallback { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.viewer .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.pixel-view { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pixel-view .frame { background: var(--mat); border-radius: 10px; padding: 14px; display: grid; place-items: center; overflow-x: auto; }
+.pixel-view img { image-rendering: pixelated; image-rendering: crisp-edges; display: block; max-width: none; }
+dl.specs { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 16px; margin: 0; font-size: 14px; }
+dl.specs dt { color: var(--muted); }
+dl.specs dd { margin: 0; min-width: 0; }
+.cost { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 16px 0 6px; }
+.cost > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.cost .k { font-size: 12px; color: var(--muted); }
+.cost .v { font-family: var(--font-mono); font-size: 18px; font-variant-numeric: tabular-nums; }
+.risk { font-size: 14px; border-left: 3px solid var(--ask); padding: 4px 0 4px 12px; margin: 12px 0; }
+.block { display: flex; flex-direction: column; gap: 10px; margin-top: 22px; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 500; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.est { color: var(--ask); font-size: 12px; margin-left: 2px; }
+.wiring img { width: 100%; height: auto; border-radius: 10px; }
+.path { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; }
+.path code { font-family: var(--font-mono); background: var(--chip); padding: 3px 8px; border-radius: 6px; overflow-wrap: anywhere; }
+.copy { border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 2px 10px; cursor: pointer; font-size: 12.5px; }
+ul.parts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+ul.parts li { border-left: 2px solid var(--line); padding-left: 12px; }
+
+/* 对比表 */
+.compare tr { cursor: pointer; }
+.compare tr[aria-selected="true"] td { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.compare td:first-child { font-family: var(--font-display); font-weight: 500; white-space: nowrap; }
+.dots { letter-spacing: 2px; color: var(--muted); white-space: nowrap; }
+.dots b { color: var(--ink); font-weight: 400; }
+
+/* 软件 */
+.flow { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+.flow svg { width: 100%; height: auto; min-width: 640px; }
+.flow .node { fill: var(--chip); stroke: var(--line); }
+.flow .node.hot { fill: color-mix(in srgb, var(--accent) 14%, var(--surface)); stroke: var(--accent); }
+.flow text { fill: var(--ink); font-family: var(--font-body); font-size: 13px; }
+.flow text.small { fill: var(--muted); font-size: 11.5px; }
+.flow .arrow { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#arrowhead); }
+.cmds { display: flex; flex-direction: column; gap: 8px; }
+.cmd { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13.5px; }
+.cmd code { font-family: var(--font-mono); background: var(--chip); padding: 4px 10px; border-radius: 6px; overflow-wrap: anywhere; }
+.checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.checks section { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+.checks ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+footer { font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Cue Mini 样机</h1>
+      <p class="lede">7 块不同像素、不同造型的小屏，跑的是同一套画面。挑一块，照着买、打印、接线、刷固件就能做出来。</p>
+    </div>
+    <p class="meta">数据 2026-11-25<br>价格是淘宝搜索结果价，标“估”的是估计价</p>
+  </header>
+
+  <section aria-labelledby="bench-title" style="display:flex;flex-direction:column;gap:14px">
+    <h2 id="bench-title" class="visually-hidden" hidden>7 块屏</h2>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="显示方式">
+        <button type="button" id="mode-real" aria-pressed="true">实物大小</button>
+        <button type="button" id="mode-pixel" aria-pressed="false">放大看像素</button>
+      </div>
+      <div class="seg" role="group" aria-label="场景" id="scenes"></div>
+      <button type="button" class="link-btn" id="calib-toggle" aria-expanded="false">校准实物大小</button>
+    </div>
+    <div class="calib" id="calib" hidden>
+      <div class="card-shape">把银行卡贴在这里</div>
+      <label for="calib-range">拖动滑块，直到上面的卡片和你手里的银行卡一样大（85.6 × 54 mm）
+        <input type="range" id="calib-range" min="2" max="9" step="0.01">
+        <span class="muted mono" id="calib-value"></span>
+      </label>
+    </div>
+    <div class="mat" id="mat"><div class="bench" id="bench"></div></div>
+    <p class="muted" id="bench-note" style="font-size:13px">垫子上一大格是 10 mm。点一块屏看它的详情。</p>
+  </section>
+
+  <section class="detail" id="detail" aria-live="polite"></section>
+
+  <section style="display:flex;flex-direction:column;gap:12px" aria-labelledby="compare-title">
+    <h2 id="compare-title">7 款对比</h2>
+    <div class="table-wrap"><table class="compare" id="compare"></table></div>
+  </section>
+
+  <section class="flow" aria-labelledby="flow-title">
+    <h2 id="flow-title">软件怎么跑起来</h2>
+    <p class="muted">画面全在电脑上画好，再经 USB 发给板子；板子只负责把像素推到屏上。所以改界面不用重刷固件，仿真窗口里看到的就是真机会显示的。</p>
+    <div class="table-wrap">
+      <svg viewBox="0 0 900 230" role="img" aria-label="数据流：agent 的 hook 上报到中枢，cue_mini.py 画出画面，经 USB 发给 ESP32 推到屏上，同一份画面也驱动仿真窗口">
+        <defs><marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor" style="color:var(--muted)"></path></marker></defs>
+        <rect class="node" x="10" y="70" width="150" height="70" rx="10"></rect>
+        <text x="85" y="100" text-anchor="middle">Claude Code</text>
+        <text x="85" y="120" text-anchor="middle">Codex · DeepSeek</text>
+        <rect class="node" x="210" y="70" width="150" height="70" rx="10"></rect>
+        <text x="285" y="100" text-anchor="middle">AgentDeck 中枢</text>
+        <text class="small" x="285" y="120" text-anchor="middle">本机 /state</text>
+        <rect class="node hot" x="410" y="70" width="160" height="70" rx="10"></rect>
+        <text x="490" y="100" text-anchor="middle">cue_mini.py</text>
+        <text class="small" x="490" y="120" text-anchor="middle">按屏幕型号画画面</text>
+        <rect class="node" x="630" y="20" width="120" height="56" rx="10"></rect>
+        <text x="690" y="44" text-anchor="middle">USB 帧协议</text>
+        <text class="small" x="690" y="62" text-anchor="middle">只发变化的区域</text>
+        <rect class="node" x="790" y="20" width="100" height="56" rx="10"></rect>
+        <text x="840" y="44" text-anchor="middle">ESP32</text>
+        <text class="small" x="840" y="62" text-anchor="middle">推到屏上</text>
+        <rect class="node" x="630" y="140" width="260" height="56" rx="10"></rect>
+        <text x="760" y="164" text-anchor="middle">仿真窗口 · 本页的画面</text>
+        <text class="small" x="760" y="182" text-anchor="middle">同一份渲染代码</text>
+        <path class="arrow" d="M160,105 L206,105"></path>
+        <text class="small" x="183" y="96" text-anchor="middle">hook</text>
+        <path class="arrow" d="M360,105 L406,105"></path>
+        <path class="arrow" d="M570,95 C600,95 600,48 626,48"></path>
+        <path class="arrow" d="M750,48 L786,48"></path>
+        <path class="arrow" d="M570,115 C600,115 600,168 626,168"></path>
+      </svg>
+    </div>
+    <div class="cmds" id="cmds"></div>
+  </section>
+
+  <div class="checks">
+    <section>
+      <h3>已经验证</h3>
+      <ul>
+        <li>7 款 × 6 个场景都能渲染，文字不越界，透明屏点亮像素不超过 35%</li>
+        <li>帧协议：固件用的那份 C++ 解码器在电脑上编译，7 款各 32 帧逐像素和电脑端一致；坏包会被拒绝</li>
+        <li>仿真窗口能读到真实的中枢数据</li>
+        <li>7 款外壳都能生成，零件尺寸、打印克数在详情里</li>
+      </ul>
+    </section>
+    <section>
+      <h3>还没验证</h3>
+      <ul>
+        <li>固件还没编译：本机没装 PlatformIO（约 1 GB 下载）</li>
+        <li>真屏参数：颜色反转、显存偏移、7 针屏的 SPI 模式，要上板调</li>
+        <li>外壳按常见模块的典型尺寸画的，到货先量再打印</li>
+        <li>打印时长按体积估算；价格以下单时为准</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>仓库位置 D:\desk\hardware\h1\mini · 每款的装配说明在 mini/hw/&lt;型号&gt;/BUILD.md</footer>
+</div>
+
+<script>
+(() => {
+  const ORDER = ["nano", "mono", "glass", "square", "plus", "holo", "round"];
+  const SCENES = [["demo", "演示动画"], ["idle", "空闲"], ["working", "都在干活"], ["approval", "等你批准"],
+                  ["done_error", "完成和出错"], ["busy", "7 个会话"], ["long_title", "长标题"]];
+  const FIT = {
+    nano: "只想知道“有没有人在等我”，不想焊线，预算最低",
+    mono: "复古像素风，便宜好做，一屏看 3 个会话",
+    glass: "要透明的科技感，愿意多花钱，手要稳",
+    square: "方形彩屏，一屏看 4 个会话，性价比最高",
+    plus: "信息最多：6 个会话 + 审批命令全文",
+    holo: "画面浮在透明立方体里，最惊艳也最难做",
+    round: "仪表盘造型，一眼看状态色环",
+  };
+  const SHAPE = { glass: "glass", holo: "holo", round: "round" };
+  const DEFAULT_MM = 96 / 25.4;
+  const $ = (selector) => document.querySelector(selector);
+  const store = {
+    get(key) { try { return localStorage.getItem(key); } catch (error) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (error) { /* 没有存储也能用 */ } },
+  };
+  const state = {
+    mode: "real",
+    scene: "demo",
+    selected: ORDER.includes(store.get("cue-mini-selected")) ? store.get("cue-mini-selected") : "plus",
+    pxmm: Number(store.get("cue-mini-pxmm")) || DEFAULT_MM,
+  };
+  let variants = {}, cases = {};
+
+  const money = (low, high) => (low === high ? `¥${low}` : `¥${low}–${high}`);
+  const esc = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const minutes = (hours) => `${Math.max(1, Math.round(hours * 60))} 分钟`;
+  const sceneUrl = (id, scene) => (scene === "demo" ? `frames/${id}/view.webp` : `frames/${id}/view_${scene}.png`);
+  const colorKind = (v) => (v.transparent ? (v.pixel_color ? "单色 · 透明" : "彩色 · 浮空") : v.pixel_color ? "单色" : "彩色");
+
+  function copyButton(text) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy";
+    button.textContent = "复制";
+    button.addEventListener("click", () => {
+      const done = () => { button.textContent = "已复制"; setTimeout(() => { button.textContent = "复制"; }, 1400); };
+      try {
+        navigator.clipboard.writeText(text).then(done, () => selectNext(button));
+      } catch (error) {
+        selectNext(button);
+      }
+    });
+    return button;
+  }
+  function selectNext(button) {
+    const code = button.previousElementSibling;
+    if (!code) return;
+    const range = document.createRange();
+    range.selectNodeContents(code);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    button.textContent = "已选中，按 Ctrl+C";
+  }
+  function pathRow(label, text) {
+    const row = document.createElement("div");
+    row.className = "path";
+    row.innerHTML = `<span class="muted">${esc(label)}</span><code>${esc(text)}</code>`;
+    row.appendChild(copyButton(text));
+    return row;
+  }
+
+  // ---------- 切割垫上的 7 块屏 ----------
+  function stageSize(v) {
+    const area = v.active_area_mm;
+    if (state.mode === "pixel") {
+      const factor = Math.max(1, Math.floor(288 / Math.max(v.width, v.height)));
+      return { factor, w: v.width * factor, h: v.height * factor };
+    }
+    return { factor: null, w: area.width * state.pxmm, h: area.height * state.pxmm };
+  }
+  function buildStage(id, v, size) {
+    const kind = SHAPE[id] || "surface";
+    const stage = document.createElement("div");
+    stage.className = `stage ${kind}`;
+    const img = document.createElement("img");
+    img.src = sceneUrl(id, state.scene);
+    img.alt = `${v.name} 的画面`;
+    img.width = Math.round(size.w);
+    img.height = Math.round(size.h);
+    img.style.width = `${size.w}px`;
+    img.style.height = `${size.h}px`;
+    const mm = state.mode === "pixel" ? size.w / v.active_area_mm.width : state.pxmm;
+    if (kind === "glass") {
+      const glass = v.case.glass;
+      const fromBottom = v.case.active_from_bottom ?? (glass[1] - v.active_area_mm.height) / 2;
+      stage.style.width = `${glass[0] * mm}px`;
+      stage.style.height = `${glass[1] * mm}px`;
+      img.style.left = `${((glass[0] - v.active_area_mm.width) / 2) * mm}px`;
+      img.style.bottom = `${fromBottom * mm}px`;
+    } else if (kind === "holo") {
+      const side = (v.prism_mm || 25.4) * mm;
+      stage.style.width = `${side}px`;
+      stage.style.height = `${side}px`;
+    } else {
+      const pad = (kind === "round" ? 2.2 : 2.6) * mm;
+      stage.style.padding = `${pad}px`;
+    }
+    stage.appendChild(img);
+    return stage;
+  }
+  function renderBench() {
+    document.documentElement.style.setProperty("--mm", `${state.pxmm}px`);
+    $("#mat").classList.toggle("pixel", state.mode === "pixel");
+    const bench = $("#bench");
+    bench.textContent = "";
+    for (const id of ORDER) {
+      const v = variants[id];
+      const size = stageSize(v);
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "tile";
+      tile.setAttribute("aria-pressed", String(id === state.selected));
+      tile.appendChild(buildStage(id, v, size));
+      const zoom = size.factor ? ` · 放大 ${size.factor}×` : "";
+      const label = document.createElement("div");
+      label.className = "label";
+      label.innerHTML = `<b>${esc(v.name)}</b><span class="mono">${v.width}×${v.height} · ${Math.round(v.ppi)} PPI · ${v.size_in}″${zoom}</span><br>` +
+        `<span class="chip">${colorKind(v)}</span> <span class="price">${money(v.price.min, v.price.max)}</span>`;
+      tile.appendChild(label);
+      tile.addEventListener("click", () => select(id, true));
+      bench.appendChild(tile);
+    }
+    $("#bench-note").textContent = state.mode === "real"
+      ? "垫子上一大格是 10 mm。没校准时按普通显示器估算；点“校准实物大小”用银行卡对一下更准。点一块屏看它的详情。"
+      : "每块屏按整数倍放大，能看清像素颗粒和字形。点一块屏看它的详情。";
+  }
+
+  function renderScenes() {
+    const group = $("#scenes");
+    group.textContent = "";
+    for (const [key, label] of SCENES) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(state.scene === key));
+      button.addEventListener("click", () => {
+        state.scene = key;
+        renderScenes();
+        renderBench();
+        renderPixelView();
+        viewer.setScene(state.scene);
+      });
+      group.appendChild(button);
+    }
+  }
+
+  // ---------- 详情 ----------
+  function select(id, scroll) {
+    state.selected = id;
+    store.set("cue-mini-selected", id);
+    renderBench();
+    renderDetail();
+    renderCompare();
+    if (scroll) $("#detail").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  }
+
+  function renderPixelView() {
+    const holder = $("#pixel-frame");
+    if (!holder) return;
+    const v = variants[state.selected];
+    const room = Math.max(200, holder.clientWidth - 28);
+    const factor = Math.max(1, Math.min(5, Math.floor(room / v.width)));
+    const raw = state.scene === "demo" ? `frames/${state.selected}/demo.gif` : `frames/${state.selected}/${state.scene}.png`;
+    holder.innerHTML = `<img src="${raw}" alt="${esc(v.name)} 的原生画面" width="${v.width * factor}" height="${v.height * factor}" style="width:${v.width * factor}px;height:${v.height * factor}px">`;
+    const note = v.mirror ? "（发给板子前会左右镜像，透过棱镜看是正的）"
+      : v.transparent ? "（白色的点在透明屏上是淡蓝色发光，黑色的地方是透明的）"
+      : v.pixel_color ? "（白色的点就是 OLED 发光的点）" : "";
+    $("#pixel-caption").textContent = `原生 ${v.width}×${v.height}，每个像素放大 ${factor}×。这就是固件收到的画面${note}。`;
+  }
+
+  function renderDetail() {
+    const id = state.selected;
+    const v = variants[id];
+    const c = cases[id];
+    const t = v.timeline;
+    const section = $("#detail");
+    const printH = c ? c.print_total.hours : null;
+    const bomRows = v.bom.map((item) => `<tr><td>${esc(item.item)}${item.qty > 1 ? ` ×${item.qty}` : ""}</td>` +
+      `<td class="mono">${esc(item.keyword)}</td><td class="num">${money(item.price[0], item.price[1])}${item.estimate ? '<span class="est">估</span>' : ""}</td></tr>`).join("");
+    const wireRows = v.wiring.pins.map((pin) => `<tr><td class="mono">${esc(pin.screen)}</td><td class="mono">${esc(pin.board)}</td>` +
+      `<td><span style="display:inline-block;width:22px;height:6px;border-radius:3px;background:${pin.color}"></span></td></tr>`).join("");
+    const partRows = c ? c.parts.map((part) => `<li><span class="mono">${esc(part.file)}</span>` +
+      ` <span class="muted mono">${part.size_mm.join(" × ")} mm · ${part.grams} g · ${minutes(part.print_h)}</span>` +
+      `<br><span style="font-size:13.5px">${esc(part.orientation)}</span></li>`).join("") : "";
+    section.innerHTML = `
+      <div class="detail-head"><h2>${esc(v.name)}</h2><span class="sub">${esc(v.display)} · ${esc(v.driver)} · ${esc(v.controller)}</span></div>
+      <div>
+        <div class="viewer" id="viewer"><img class="fallback" src="hw/${id}/preview.png" alt="${esc(v.name)} 外壳预览图"><span class="hint" id="viewer-hint">正在加载 3D 模型…</span></div>
+        <div class="pixel-view"><div class="frame" id="pixel-frame"></div><p class="muted" style="font-size:13px" id="pixel-caption"></p></div>
+      </div>
+      <div>
+        <dl class="specs">
+          <dt>分辨率</dt><dd class="mono">${v.width}×${v.height} · ${Math.round(v.ppi)} PPI</dd>
+          <dt>可视区</dt><dd class="mono">${v.active_area_mm.width} × ${v.active_area_mm.height} mm</dd>
+          <dt>整机</dt><dd class="mono">${c ? c.overall_mm.join(" × ") + " mm" : "—"}</dd>
+          <dt>适合</dt><dd>${esc(FIT[id])}</dd>
+        </dl>
+        <div class="cost">
+          <div><div class="k">物料</div><div class="v">${money(v.price.min, v.price.max)}</div></div>
+          <div><div class="k">打印</div><div class="v">${printH ? minutes(printH) : "—"}</div></div>
+          <div><div class="k">焊接 + 组装</div><div class="v">${t.solder_min + t.assembly_min} 分钟</div></div>
+          <div><div class="k">难度</div><div class="v">${t.difficulty}/5</div></div>
+        </div>
+        <p class="muted" style="font-size:13px">另算：快递 ${t.shipping_days[0]}–${t.shipping_days[1]} 天；第一次装开发环境 ${t.first_setup_min[0]}–${t.first_setup_min[1]} 分钟，之后刷一次固件约 ${t.flash_min} 分钟。${esc(v.price.note)}。</p>
+        <p class="risk">${esc(t.risk)}</p>
+
+        <div class="block"><h3>买什么</h3><div class="table-wrap"><table><thead><tr><th>物料</th><th>淘宝搜索</th><th class="num">价格</th></tr></thead><tbody>${bomRows}</tbody></table></div></div>
+
+        <div class="block"><h3>接线</h3>
+          ${v.wiring.pins.length ? `<div class="wiring"><img src="hw/${id}/wiring.svg" alt="${esc(v.name)} 接线图" loading="lazy"></div>
+          <div class="table-wrap"><table><thead><tr><th>屏幕上的脚</th><th>接到</th><th>线色</th></tr></thead><tbody>${wireRows}</tbody></table></div>` : ""}
+          <p class="muted" style="font-size:13px">${esc(v.wiring.note)}</p></div>
+
+        <div class="block"><h3>打印</h3>
+          <ul class="parts">${partRows}</ul>
+          <p class="muted" style="font-size:13px">${c ? esc(c.settings) + "。时长按" + esc(c.print_total.method) : ""}</p>
+          ${c && c.measure_first.length ? `<p style="font-size:14px">到货后先量：${c.measure_first.map(esc).join("、")}。</p>` : ""}
+          <div id="paths" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
+      </div>`;
+    const paths = section.querySelector("#paths");
+    paths.appendChild(pathRow("装配说明", `mini\\hw\\${id}\\BUILD.md`));
+    paths.appendChild(pathRow("模型文件夹", `D:\\desk\\hardware\\h1\\mini\\hw\\${id}`));
+    paths.appendChild(pathRow("刷固件", `python -m platformio run -e ${id} -t upload --upload-port COM5`));
+    renderPixelView();
+    viewer.show(id);
+  }
+
+  // ---------- 对比表 ----------
+  function renderCompare() {
+    const head = `<thead><tr><th>型号</th><th>屏</th><th class="num">分辨率</th><th class="num">PPI</th><th>颜色</th>` +
+      `<th class="num">物料</th><th class="num">打印</th><th class="num">焊接</th><th>难度</th><th>适合</th></tr></thead>`;
+    const rows = ORDER.map((id) => {
+      const v = variants[id];
+      const c = cases[id];
+      const dots = "●".repeat(v.timeline.difficulty) + "○".repeat(5 - v.timeline.difficulty);
+      return `<tr data-id="${id}" tabindex="0" aria-selected="${id === state.selected}">` +
+        `<td>${esc(v.name.replace("Cue Mini ", ""))}</td><td>${esc(v.display)}</td>` +
+        `<td class="num mono">${v.width}×${v.height}</td><td class="num mono">${Math.round(v.ppi)}</td>` +
+        `<td>${colorKind(v)}</td><td class="num price">${money(v.price.min, v.price.max)}</td>` +
+        `<td class="num mono">${c ? minutes(c.print_total.hours) : "—"}</td>` +
+        `<td class="num mono">${v.timeline.solder_min ? v.timeline.solder_min + " 分钟" : "免焊"}</td>` +
+        `<td class="dots" aria-label="难度 ${v.timeline.difficulty} / 5">${dots}</td><td>${esc(FIT[id])}</td></tr>`;
+    }).join("");
+    const table = $("#compare");
+    table.innerHTML = head + `<tbody>${rows}</tbody>`;
+    table.querySelectorAll("tbody tr").forEach((row) => {
+      const pick = () => select(row.dataset.id, true);
+      row.addEventListener("click", pick);
+      row.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(); } });
+    });
+  }
+
+  function renderCommands() {
+    const list = [
+      ["7 款按实物大小一起模拟（有中枢就用真数据）", "python mini\\pc\\cue_mini.py sim --all"],
+      ["先校准一下实物大小", "python mini\\pc\\cue_mini.py calibrate"],
+      ["推到真机（自动认出型号）", "python mini\\pc\\cue_mini.py run --port COM5"],
+      ["不接硬件，看每帧要发多少字节", "python mini\\pc\\cue_mini.py run --dry-run --variant plus"],
+      ["本机验证固件解码器", "python mini\\firmware-cue\\test\\run_native.py"],
+    ];
+    const box = $("#cmds");
+    for (const [label, command] of list) {
+      const row = document.createElement("div");
+      row.className = "cmd";
+      row.innerHTML = `<span class="muted" style="min-width:15em">${esc(label)}</span><code>${esc(command)}</code>`;
+      row.appendChild(copyButton(command));
+      box.appendChild(row);
+    }
+  }
+
+  // ---------- 校准 ----------
+  function setupCalibration() {
+    const toggle = $("#calib-toggle");
+    const panel = $("#calib");
+    const range = $("#calib-range");
+    range.value = state.pxmm.toFixed(2);
+    const show = () => { $("#calib-value").textContent = `${state.pxmm.toFixed(2)} px/mm`; };
+    show();
+    toggle.addEventListener("click", () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    range.addEventListener("input", () => {
+      state.pxmm = Number(range.value);
+      store.set("cue-mini-pxmm", String(state.pxmm));
+      show();
+      renderBench();
+    });
+  }
+  function setupModes() {
+    const real = $("#mode-real"), pixel = $("#mode-pixel");
+    const apply = (mode) => {
+      state.mode = mode;
+      real.setAttribute("aria-pressed", String(mode === "real"));
+      pixel.setAttribute("aria-pressed", String(mode === "pixel"));
+      renderBench();
+    };
+    real.addEventListener("click", () => apply("real"));
+    pixel.addEventListener("click", () => apply("pixel"));
+  }
+
+  // ---------- 3D 外壳预览（three.js；加载失败就留着预览图） ----------
+  const viewer = (() => {
+    let current = null, libs = null, token = 0;
+    async function load() {
+      if (!libs) {
+        const [THREE, controls, stl] = await Promise.all([
+          import("three"), import("three/addons/controls/OrbitControls.js"), import("three/addons/loaders/STLLoader.js")]);
+        libs = { THREE, OrbitControls: controls.OrbitControls, STLLoader: stl.STLLoader };
+      }
+      return libs;
+    }
+    function dispose() {
+      if (!current) return;
+      cancelAnimationFrame(current.frame);
+      current.observer.disconnect();
+      current.controls.dispose();
+      current.renderer.dispose();
+      current.renderer.domElement.remove();
+      current = null;
+    }
+    function textureFor(id, scene) {
+      return scene === "demo" ? `frames/${id}/view_working.png` : `frames/${id}/view_${scene}.png`;
+    }
+    async function show(id) {
+      const mine = ++token;
+      dispose();
+      const holder = $("#viewer");
+      const hint = $("#viewer-hint");
+      const info = cases[id];
+      if (!holder || !info) return;
+      let L;
+      try { L = await load(); } catch (error) { if (hint) hint.textContent = "3D 库没加载上，先看预览图"; return; }
+      const { THREE, OrbitControls, STLLoader } = L;
+      try {
+        const loader = new STLLoader();
+        const files = [...info.parts.map((p) => ({ ...p, kind: "part" })), ...info.visual.map((p) => ({ ...p, kind: "visual" }))];
+        const geometries = await Promise.all(files.map((file) => loader.loadAsync(`hw/${id}/${file.file}`)));
+        const texture = await new THREE.TextureLoader().loadAsync(textureFor(id, state.scene));
+        if (mine !== token) return;
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x8a909a, 1.7));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+        sun.position.set(-80, 140, 160);
+        scene.add(sun);
+        const group = new THREE.Group();
+        group.rotation.x = -Math.PI / 2; // CAD 是 Z 朝上，three.js 是 Y 朝上
+        scene.add(group);
+        const surface = info.screen.display === "surface";
+        files.forEach((file, index) => {
+          const geometry = geometries[index];
+          geometry.computeVertexNormals();
+          if (file.kind === "visual" && surface) return; // 实心屏后面的零件看不见，不画
+          const see = file.kind === "visual" && file.opacity < 1;
+          const material = new THREE.MeshStandardMaterial({
+            color: file.kind === "part" ? 0xE9E6DF : file.color, roughness: see ? 0.1 : 0.78, metalness: 0,
+            transparent: see, opacity: see ? file.opacity : 1, depthWrite: !see, side: see ? THREE.DoubleSide : THREE.FrontSide });
+          group.add(new THREE.Mesh(geometry, material));
+        });
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.magFilter = THREE.NearestFilter;
+        texture.minFilter = THREE.LinearFilter;
+        texture.generateMipmaps = false;
+        const s = info.screen;
+        const glow = s.display !== "surface";
+        const screenMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false,
+          depthWrite: !glow, side: THREE.DoubleSide, blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height), screenMaterial);
+        const n = new THREE.Vector3(...s.normal).normalize();
+        const up = new THREE.Vector3(...s.up).normalize();
+        const right = new THREE.Vector3().crossVectors(up, n).normalize();
+        plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, n));
+        plane.position.copy(new THREE.Vector3(...s.center).addScaledVector(n, 0.06));
+        group.add(plane);
+
+        const box = new THREE.Box3().setFromObject(group);
+        const center = box.getCenter(new THREE.Vector3());
+        const radius = box.getSize(new THREE.Vector3()).length() / 2;
+        const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 2000);
+        const direction = new THREE.Vector3(0.62, 0.42, 1).normalize();
+        camera.position.copy(center).addScaledVector(direction, radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.target.copy(center);
+        controls.enableDamping = true;
+        controls.enablePan = false;
+        controls.minDistance = radius * 1.6;
+        controls.maxDistance = radius * 8;
+        controls.update();
+        const fallback = holder.querySelector(".fallback");
+        if (fallback) fallback.hidden = true;
+        holder.prepend(renderer.domElement);
+        if (hint) hint.textContent = "拖动旋转 · 滚轮缩放";
+        const resize = () => {
+          const width = holder.clientWidth, height = holder.clientHeight;
+          if (!width || !height) return;
+          renderer.setSize(width, height, false);
+          camera.aspect = width / height;
+          camera.updateProjectionMatrix();
+        };
+        const observer = new ResizeObserver(resize);
+        observer.observe(holder);
+        resize();
+        current = { renderer, controls, observer, frame: 0, plane, id, THREE };
+        const tick = () => {
+          controls.update();
+          renderer.render(scene, camera);
+          if (current) current.frame = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (error) {
+        if (hint) hint.textContent = "3D 模型没加载上，先看预览图";
+      }
+    }
+    async function setScene(scene) {
+      if (!current) return;
+      const { THREE, plane, id } = current;
+      try {
+        const texture = await new THREE.TextureLoader().loadAsync(textureFor(id, scene));
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.magFilter = THREE.NearestFilter;
+        texture.minFilter = THREE.LinearFilter;
+        texture.generateMipmaps = false;
+        if (!current || current.plane !== plane) return;
+        plane.material.map.dispose();
+        plane.material.map = texture;
+        plane.material.needsUpdate = true;
+      } catch (error) { /* 换不了贴图就保留原来的 */ }
+    }
+    return { show, setScene };
+  })();
+
+  async function start() {
+    try {
+      variants = await (await fetch("variants.json")).json();
+    } catch (error) {
+      $("#bench").innerHTML = '<p class="muted">没读到 variants.json。请用 mini\\sim\\serve.py 打开本页，或打开发布后的链接。</p>';
+      return;
+    }
+    const loaded = await Promise.all(ORDER.map((id) => fetch(`hw/${id}/case.json`).then((r) => r.json()).catch(() => null)));
+    ORDER.forEach((id, index) => { cases[id] = loaded[index]; });
+    renderScenes();
+    setupModes();
+    setupCalibration();
+    renderBench();
+    renderDetail();
+    renderCompare();
+    renderCommands();
+    window.addEventListener("resize", () => renderPixelView());
+  }
+  start();
+})();
+</script>
