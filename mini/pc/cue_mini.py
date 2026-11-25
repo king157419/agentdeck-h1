@@ -1,0 +1,327 @@
+"""导出比较图、按实物尺寸模拟屏幕，以及校准显示比例。"""
+
+import argparse
+import json
+import math
+import os
+from pathlib import Path
+from queue import Empty, SimpleQueue
+from threading import Event, Thread
+from time import monotonic
+from urllib.request import ProxyHandler, Request, build_opener
+
+from PIL import Image, ImageDraw, ImageFont, ImageTk
+
+from cue_render import render
+from cue_state import HUB_URL, VARIANTS, from_hub_state
+from scenarios import DEMO_SECONDS, SCENARIOS, demo
+
+
+SIM_DIR = Path(__file__).resolve().parents[1] / "sim"
+CALIB_PATH = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")) / "cue-mini" / "calib.json"
+TOKEN_PATH = Path.home() / ".agentdeck" / "token"
+NEAREST = Image.Resampling.NEAREST
+FRAME_MS = 100
+
+
+def export_demo(variant, path):
+    frames, durations = [], []
+    previous = None
+    for ms in range(0, DEMO_SECONDS * 1000, FRAME_MS):
+        seconds = ms / 1000
+        image = render(demo(seconds), variant, seconds)
+        pixels = image.tobytes()
+        if pixels == previous:
+            durations[-1] += FRAME_MS
+            continue
+        previous = pixels
+        frames.append(image)
+        durations.append(FRAME_MS)
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations,
+                   loop=0, optimize=True)
+
+
+def contact_sheet(rows):
+    # 每列标出场景，每行标出设备。所有像素图都按整数倍率缩放。
+    label_width, column_width, header_height = 192, 276, 60
+    row_heights = [max(image.height for image in images) + 28 for _, _, images in rows]
+    sheet = Image.new("RGB", (label_width + column_width * len(SCENARIOS),
+                              header_height + sum(row_heights) + 8), "#121821")
+    draw = ImageDraw.Draw(sheet)
+    title, label = ImageFont.load_default(size=23), ImageFont.load_default(size=16)
+    draw.text((16, 30), "Cue Mini", font=title, anchor="lm", fill="white")
+    for column, scenario in enumerate(SCENARIOS):
+        x = label_width + column * column_width + column_width // 2
+        draw.text((x, 31), scenario.replace("_", " "), font=label, anchor="mm", fill="#D5E1EF")
+    top = header_height
+    for (variant, scale, images), row_height in zip(rows, row_heights):
+        draw.rectangle((8, top, sheet.width - 9, top + row_height - 4), fill="#202936")
+        draw.text((16, top + 18), variant["name"], font=label, fill="white")
+        size = f'{variant["width"]} x {variant["height"]}  /  {scale}x'
+        draw.text((16, top + 42), size, font=label, fill="#A8B9CE")
+        for column, image in enumerate(images):
+            left = label_width + column * column_width + (column_width - image.width) // 2
+            if image.mode == "1":
+                emission = Image.new("RGB", image.size)
+                emission.paste(variant["pixel_color"], (0, 0, *image.size), image)
+                image = emission
+            sheet.paste(image, (left, top + (row_height - image.height) // 2))
+        top += row_height
+    return sheet
+
+
+def export():
+    rows = []
+    for variant_id, variant in VARIANTS.items():
+        folder = SIM_DIR / "frames" / variant_id
+        folder.mkdir(parents=True, exist_ok=True)
+        scale = max(1, 256 // variant["width"])
+        images = []
+        names = []
+        for name, state in SCENARIOS.items():
+            image = render(state, variant, 0)
+            path = folder / f"{name}.png"
+            image.save(path)
+            names.append(path.name)
+            images.append(image.resize((image.width * scale, image.height * scale), NEAREST))
+        gif = folder / "demo.gif"
+        export_demo(variant, gif)
+        rows.append((variant, scale, images))
+        location = folder.relative_to(SIM_DIR.parent.parent).as_posix()
+        print(f"{location}/  {', '.join(names)}, {gif.name} ({gif.stat().st_size:,} bytes)")
+    sheet = SIM_DIR / "contact_sheet.png"
+    contact_sheet(rows).save(sheet)
+    print(sheet.relative_to(SIM_DIR.parent.parent).as_posix())
+
+
+def read_hub(opener):
+    # 只读本地中枢令牌，不创建文件，也不通过系统代理转发令牌。
+    try:
+        token = TOKEN_PATH.read_text(encoding="ascii").strip()
+        if not token:
+            return None
+        request = Request(HUB_URL, headers={"X-AgentDeck-Token": token})
+        with opener.open(request, timeout=0.45) as response:
+            data = json.load(response)
+        if isinstance(data, dict) and "sessions" in data:
+            return from_hub_state(data)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    return None
+
+
+def poll_hub(results, stop):
+    opener = build_opener(ProxyHandler({}))
+    while not stop.is_set():
+        results.put(read_hub(opener))
+        stop.wait(0.7)
+
+
+def positive_float(value):
+    number = float(value)
+    if not math.isfinite(number) or number <= 0:
+        raise ValueError("请输入大于 0 的有限数值")
+    return number
+
+
+def display_scale(root, override):
+    if override is not None:
+        return override
+    try:
+        return positive_float(json.loads(CALIB_PATH.read_text(encoding="utf-8"))["px_per_mm"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return root.winfo_fpixels("1m")
+
+
+def calibrate():
+    import tkinter as tk
+    from tkinter import ttk
+
+    root = tk.Tk()
+    root.title("Cue Mini · 实物尺寸校准")
+    initial = display_scale(root, None)
+    largest = max(initial, min(initial * 2, (root.winfo_screenwidth() - 100) / 85.6,
+                               (root.winfo_screenheight() - 200) / 54))
+    scale = tk.DoubleVar(value=initial)
+    message = tk.StringVar(value="把银行卡贴到屏幕上，拖动滑块，使外框与卡片边缘重合。")
+    ttk.Label(root, textvariable=message, padding=16).pack()
+    canvas = tk.Canvas(root, width=round(85.6 * largest) + 40,
+                       height=round(54 * largest) + 40, background="#ECEFF4", highlightthickness=0)
+    canvas.pack(fill="both", expand=True)
+
+    def draw_card(_=None):
+        px = scale.get()
+        width, height = 85.6 * px, 54 * px
+        canvas.delete("all")
+        canvas.create_rectangle(20, 20, 20 + width, 20 + height, fill="#18324A", outline="")
+        canvas.create_text(20 + width / 2, 20 + height / 2,
+                           text="85.6 × 54 mm", fill="white", font=("Segoe UI", 15))
+
+    def save():
+        try:
+            CALIB_PATH.parent.mkdir(parents=True, exist_ok=True)
+            CALIB_PATH.write_text(json.dumps({"px_per_mm": round(scale.get(), 6)}, indent=2) + "\n",
+                                 encoding="utf-8")
+        except OSError as error:
+            message.set(f"保存失败（{error}）")
+        else:
+            message.set(f"已保存 {scale.get():.3f} px/mm")
+
+    ttk.Scale(root, variable=scale, from_=initial / 2, to=largest,
+              command=draw_card).pack(fill="x", padx=20, pady=12)
+    ttk.Button(root, text="保存校准", command=save).pack(pady=(0, 14))
+    draw_card()
+    root.mainloop()
+
+
+def preview_photo(image, variant, size):
+    # 模拟器按观看方向显示。玻璃未点亮的区域、棱镜的黑色区域均透出背景。
+    image = image.resize(size, NEAREST)
+    if image.mode == "1":
+        off = (255, 255, 255, 0) if variant["transparent"] else "#070D13"
+        emission = Image.new("RGBA", size, variant["pixel_color"])
+        preview = Image.new("RGBA", size, off)
+        preview.paste(emission, mask=image)
+    else:
+        preview = image.convert("RGBA")
+        if variant["mirror"]:
+            mask = image.convert("L").point(lambda level: 255 if level else 0)
+            preview.putalpha(mask)
+        elif variant["shape"] == "round":
+            mask = Image.new("L", size)
+            ImageDraw.Draw(mask).ellipse((0, 0, size[0] - 1, size[1] - 1), fill=255)
+            preview.putalpha(mask)
+    return ImageTk.PhotoImage(preview)
+
+
+def screen_canvas(parent, variant, px_per_mm):
+    import tkinter as tk
+
+    area = variant["active_area_mm"]
+    width = max(1, round(area["width"] * px_per_mm))
+    height = max(1, round(area["height"] * px_per_mm))
+    holo = variant["mirror"]
+    glass = variant["transparent"] and not holo
+    case_size = max(width, round(variant["prism_mm"] * px_per_mm)) if holo else width
+    case_height = max(height, case_size) if holo else height
+    margin = 10
+    depth = max(7, round(case_size * 0.17)) if holo else 0
+    canvas = tk.Canvas(parent, width=case_size + margin * 2 + depth,
+                       height=case_height + margin * 2 + depth,
+                       background="#EBF2F7", highlightthickness=0)
+    left, top = margin, margin + depth
+    right, bottom = left + case_size, top + case_height
+    if holo:
+        canvas.create_polygon(left, top, left + depth, top - depth, right + depth, top - depth,
+                              right, top, fill="#F9FEFF", outline="#7AABBB")
+        canvas.create_polygon(right, top, right + depth, top - depth, right + depth, bottom - depth,
+                              right, bottom, fill="#B9D9E4", outline="#7AABBB")
+        canvas.create_rectangle(left, top, right, bottom, fill="#D1E8EF", outline="#7AABBB")
+        canvas.create_line(left + depth, top, left + depth, bottom - depth,
+                           right + depth, bottom - depth, fill="#BDDAE6")
+    elif glass:
+        canvas.create_rectangle(left - 2, top - 2, right + 2, bottom + 2,
+                                fill="#E1F0F3", outline="#7AABBB")
+        for x in range(left + 10, right, 10):
+            canvas.create_line(x, top, x, bottom, fill="#D1E6E8")
+        for y in range(top + 10, bottom, 10):
+            canvas.create_line(left, y, right, y, fill="#D1E6E8")
+    elif variant["shape"] == "round":
+        canvas.create_oval(left - 3, top - 3, right + 3, bottom + 3, fill="#151D28", outline="")
+    else:
+        canvas.create_rectangle(left - 3, top - 3, right + 3, bottom + 3, fill="#151D28", outline="")
+    item = canvas.create_image(left + (case_size - width) // 2, top + (case_height - height) // 2,
+                               anchor="nw")
+    canvas.pack(padx=6, pady=5)
+    return canvas, item, (width, height)
+
+
+def simulate(variants, requested_scale, exit_after):
+    import tkinter as tk
+
+    root = tk.Tk()
+    root.title("Cue Mini · 正在连接中枢")
+    root.configure(background="#EBF2F7", padx=12, pady=12)
+    px_per_mm = display_scale(root, requested_scale)
+    screens = []
+    for index, variant in enumerate(variants):
+        panel = tk.Frame(root, background="#EBF2F7", padx=6, pady=6)
+        panel.grid(row=index // 4, column=index % 4, sticky="n")
+        tk.Label(panel, text=variant["name"], background="#EBF2F7", foreground="#22374A",
+                 font=("Segoe UI", 10, "bold")).pack()
+        screens.append((variant, *screen_canvas(panel, variant, px_per_mm)))
+    results, stop = SimpleQueue(), Event()
+    worker = Thread(target=poll_hub, args=(results, stop), daemon=True)
+    worker.start()
+    hub_state, source = None, None
+    started = monotonic()
+    demo_started = started
+    photos = []
+    callback_error = None
+
+    def update():
+        nonlocal hub_state, source, photos, demo_started
+        try:
+            while True:
+                hub_state = results.get_nowait()
+                current = "Hub /state" if hub_state is not None else "demo"
+                if current != source:
+                    if current == "demo" and source is not None:
+                        demo_started = monotonic()
+                    source = current
+                    root.title(f"Cue Mini · {source}")
+                    print(f"sim source: {source}", flush=True)
+        except Empty:
+            pass
+        seconds = monotonic() - (started if hub_state is not None else demo_started)
+        state = hub_state if hub_state is not None else demo(seconds)
+        next_photos = []
+        for variant, canvas, item, size in screens:
+            photo = preview_photo(render(state, variant, seconds), variant, size)
+            canvas.itemconfigure(item, image=photo)
+            next_photos.append(photo)
+        photos = next_photos
+        root.after(FRAME_MS, update)
+
+    def fail_callback(_kind, error, traceback):
+        nonlocal callback_error
+        callback_error = error.with_traceback(traceback)
+        root.destroy()
+
+    root.report_callback_exception = fail_callback
+    print(f"sim opened: {len(screens)} screens at {px_per_mm:.3f} px/mm", flush=True)
+    if exit_after is not None:
+        root.after(round(exit_after * 1000), root.destroy)
+    try:
+        update()
+        root.mainloop()
+        if callback_error is not None:
+            raise callback_error
+    finally:
+        stop.set()
+        worker.join(timeout=0.6)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("export", help="导出原生分辨率的 PNG、GIF 和比较图")
+    commands.add_parser("calibrate", help="用实物银行卡校准显示比例")
+    sim = commands.add_parser("sim", help="打开实物尺寸模拟窗口")
+    selection = sim.add_mutually_exclusive_group(required=True)
+    selection.add_argument("--variant", choices=VARIANTS)
+    selection.add_argument("--all", action="store_true")
+    sim.add_argument("--px-per-mm", type=positive_float, help="手动指定每毫米的显示像素数")
+    sim.add_argument("--exit-after", type=positive_float, help="指定秒数后自动退出")
+    args = parser.parse_args()
+    if args.command == "export":
+        export()
+    elif args.command == "calibrate":
+        calibrate()
+    else:
+        variants = VARIANTS.values() if args.all else [VARIANTS[args.variant]]
+        simulate(variants, args.px_per_mm, args.exit_after)
+
+
+if __name__ == "__main__":
+    main()
