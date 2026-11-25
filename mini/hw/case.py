@@ -343,6 +343,23 @@ FAMILIES = {"wedge": wedge, "pebble": pebble, "glass_stand": glass_stand,
 
 # ---------- 输出 ----------
 
+def mesh_json(stl_path):
+    """二进制 STL → 网页用的 JSON（三角形顶点，float32 小端，base64）。网页发布不认 .stl，认 .json。"""
+    import base64
+    import struct
+
+    data = stl_path.read_bytes()
+    (count,) = struct.unpack_from("<I", data, 80)
+    positions = bytearray()
+    for index in range(count):
+        offset = 84 + index * 50 + 12  # 跳过每个三角形开头的法线
+        positions += data[offset:offset + 36]
+    path = stl_path.with_suffix(".mesh.json")
+    path.write_text(json.dumps({"triangles": count, "positions": base64.b64encode(bytes(positions)).decode("ascii")}),
+                    encoding="utf-8")
+    return path.name
+
+
 def size_of(solid):
     bb = solid.val().BoundingBox()
     return [round(bb.xlen, 1), round(bb.ylen, 1), round(bb.zlen, 1)]
@@ -362,14 +379,16 @@ def build(key, variant):
         hours = volume / FLOW_MM3_S / 3600
         total_g += grams
         total_h += hours
-        records.append({"name": name, "file": f"{name}.stl", "orientation": orientation,
+        records.append({"name": name, "file": f"{name}.stl", "mesh": mesh_json(out / f"{name}.stl"),
+                        "orientation": orientation,
                         "size_mm": size_of(solid), "volume_cm3": round(volume / 1000, 2),
                         "grams": round(grams, 1), "print_h": round(hours, 2)})
         assembly.add(solid, name=name, color=cq.Color(0.93, 0.93, 0.9))
     visuals = []
     for name, solid, color, opacity in visual:
         cq.exporters.export(solid, str(out / f"vis_{name}.stl"), tolerance=0.05, angularTolerance=0.15)
-        visuals.append({"name": name, "file": f"vis_{name}.stl", "color": color, "opacity": opacity})
+        visuals.append({"name": name, "file": f"vis_{name}.stl", "mesh": mesh_json(out / f"vis_{name}.stl"),
+                        "color": color, "opacity": opacity})
     assembly.export(str(out / "case.step"))
     everything = parts[0][1]
     for _, solid, _ in parts[1:]:

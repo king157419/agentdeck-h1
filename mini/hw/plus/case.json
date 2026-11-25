@@ -5,6 +5,7 @@
     {
       "name": "shell",
       "file": "shell.stl",
+      "mesh": "shell.mesh.json",
       "orientation": "底面朝下直接打，前面板后仰 15°，不用支撑；屏窗上沿是桥接",
       "size_mm": [
         39.2,
@@ -18,6 +19,7 @@
     {
       "name": "back",
       "file": "back.stl",
+      "mesh": "back.mesh.json",
       "orientation": "平放，外面朝下",
       "size_mm": [
         35.2,
@@ -33,12 +35,14 @@
     {
       "name": "module",
       "file": "vis_module.stl",
+      "mesh": "vis_module.mesh.json",
       "color": "#1D2633",
       "opacity": 1.0
     },
     {
       "name": "board",
       "file": "vis_board.stl",
+      "mesh": "vis_board.mesh.json",
       "color": "#1F5E8C",
       "opacity": 1.0
     }

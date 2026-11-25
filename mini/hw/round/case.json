@@ -5,6 +5,7 @@
     {
       "name": "shell",
       "file": "shell.stl",
+      "mesh": "shell.mesh.json",
       "orientation": "底座朝下直接打；圆窗上沿有一段悬空，可以加一点支撑或接受轻微下垂",
       "size_mm": [
         44.2,
@@ -18,6 +19,7 @@
     {
       "name": "cover",
       "file": "cover.stl",
+      "mesh": "cover.mesh.json",
       "orientation": "平放",
       "size_mm": [
         40.2,
@@ -33,12 +35,14 @@
     {
       "name": "module",
       "file": "vis_module.stl",
+      "mesh": "vis_module.mesh.json",
       "color": "#1D2633",
       "opacity": 1.0
     },
     {
       "name": "board",
       "file": "vis_board.stl",
+      "mesh": "vis_board.mesh.json",
       "color": "#1F5E8C",
       "opacity": 1.0
     }

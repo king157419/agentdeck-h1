@@ -5,6 +5,7 @@
     {
       "name": "base",
       "file": "base.stl",
+      "mesh": "base.mesh.json",
       "orientation": "倒过来打（顶面贴床），棱镜座朝下，不用支撑",
       "size_mm": [
         32.2,
@@ -18,6 +19,7 @@
     {
       "name": "plate",
       "file": "plate.stl",
+      "mesh": "plate.mesh.json",
       "orientation": "平放，垫条朝上",
       "size_mm": [
         28.2,
@@ -33,18 +35,21 @@
     {
       "name": "prism",
       "file": "vis_prism.stl",
+      "mesh": "vis_prism.mesh.json",
       "color": "#D9F2FA",
       "opacity": 0.22
     },
     {
       "name": "module",
       "file": "vis_module.stl",
+      "mesh": "vis_module.mesh.json",
       "color": "#1D2633",
       "opacity": 1.0
     },
     {
       "name": "board",
       "file": "vis_board.stl",
+      "mesh": "vis_board.mesh.json",
       "color": "#1F5E8C",
       "opacity": 1.0
     }

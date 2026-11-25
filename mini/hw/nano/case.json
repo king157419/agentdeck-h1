@@ -5,6 +5,7 @@
     {
       "name": "shell",
       "file": "shell.stl",
+      "mesh": "shell.mesh.json",
       "orientation": "侧放打印（左侧面贴床）：外形是侧面轮廓拉出来的，不用支撑；屏窗是一小段桥接",
       "size_mm": [
         24.6,
@@ -20,6 +21,7 @@
     {
       "name": "board",
       "file": "vis_board.stl",
+      "mesh": "vis_board.mesh.json",
       "color": "#1F5E8C",
       "opacity": 1.0
     }

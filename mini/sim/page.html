@@ -584,9 +584,8 @@ footer { font-size: 13px; color: var(--muted); }
     let current = null, libs = null, token = 0;
     async function load() {
       if (!libs) {
-        const [THREE, controls, stl] = await Promise.all([
-          import("three"), import("three/addons/controls/OrbitControls.js"), import("three/addons/loaders/STLLoader.js")]);
-        libs = { THREE, OrbitControls: controls.OrbitControls, STLLoader: stl.STLLoader };
+        const [THREE, controls] = await Promise.all([import("three"), import("three/addons/controls/OrbitControls.js")]);
+        libs = { THREE, OrbitControls: controls.OrbitControls };
       }
       return libs;
     }
@@ -611,11 +610,18 @@ footer { font-size: 13px; color: var(--muted); }
       if (!holder || !info) return;
       let L;
       try { L = await load(); } catch (error) { if (hint) hint.textContent = "3D 库没加载上，先看预览图"; return; }
-      const { THREE, OrbitControls, STLLoader } = L;
+      const { THREE, OrbitControls } = L;
+      // 网格是 case.py 从 STL 转出来的 JSON：三角形顶点，float32 小端，base64。
+      const loadMesh = async (name) => {
+        const data = await (await fetch(`hw/${id}/${name}`)).json();
+        const bytes = Uint8Array.from(atob(data.positions), (ch) => ch.charCodeAt(0));
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(bytes.buffer), 3));
+        return geometry;
+      };
       try {
-        const loader = new STLLoader();
         const files = [...info.parts.map((p) => ({ ...p, kind: "part" })), ...info.visual.map((p) => ({ ...p, kind: "visual" }))];
-        const geometries = await Promise.all(files.map((file) => loader.loadAsync(`hw/${id}/${file.file}`)));
+        const geometries = await Promise.all(files.map((file) => loadMesh(file.mesh)));
         const texture = await new THREE.TextureLoader().loadAsync(textureFor(id, state.scene));
         if (mine !== token) return;
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
