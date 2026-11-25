@@ -1,0 +1,82 @@
+{
+  "variant": "mono",
+  "family": "wedge",
+  "parts": [
+    {
+      "name": "shell",
+      "file": "shell.stl",
+      "orientation": "底面朝下直接打，前面板后仰 15°，不用支撑；屏窗上沿是桥接",
+      "size_mm": [
+        39.6,
+        34.5,
+        41.3
+      ],
+      "volume_cm3": 12.18,
+      "grams": 15.1,
+      "print_h": 0.68
+    },
+    {
+      "name": "back",
+      "file": "back.stl",
+      "orientation": "平放，外面朝下",
+      "size_mm": [
+        35.6,
+        1.8,
+        35.3
+      ],
+      "volume_cm3": 2.09,
+      "grams": 2.6,
+      "print_h": 0.12
+    }
+  ],
+  "visual": [
+    {
+      "name": "module",
+      "file": "vis_module.stl",
+      "color": "#1D2633",
+      "opacity": 1.0
+    },
+    {
+      "name": "board",
+      "file": "vis_board.stl",
+      "color": "#1F5E8C",
+      "opacity": 1.0
+    }
+  ],
+  "screen": {
+    "center": [
+      0,
+      6.085,
+      19.04
+    ],
+    "normal": [
+      0,
+      -0.966,
+      0.259
+    ],
+    "up": [
+      0,
+      0.259,
+      0.966
+    ],
+    "width": 29.534,
+    "height": 14.767,
+    "display": "surface"
+  },
+  "overall_mm": [
+    39.6,
+    34.5,
+    41.3
+  ],
+  "print_total": {
+    "grams": 17.7,
+    "hours": 0.79,
+    "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
+  },
+  "measure_first": [
+    "模块 PCB 长宽",
+    "玻璃外框尺寸和它离 PCB 中心的偏移",
+    "可视区中心偏移"
+  ],
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+}

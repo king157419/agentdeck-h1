@@ -1,0 +1,88 @@
+{
+  "variant": "holo",
+  "family": "holo_cube",
+  "parts": [
+    {
+      "name": "base",
+      "file": "base.stl",
+      "orientation": "倒过来打（顶面贴床），棱镜座朝下，不用支撑",
+      "size_mm": [
+        32.2,
+        43.2,
+        19.7
+      ],
+      "volume_cm3": 6.88,
+      "grams": 8.5,
+      "print_h": 0.38
+    },
+    {
+      "name": "plate",
+      "file": "plate.stl",
+      "orientation": "平放，垫条朝上",
+      "size_mm": [
+        28.2,
+        39.2,
+        5.5
+      ],
+      "volume_cm3": 4.17,
+      "grams": 5.2,
+      "print_h": 0.23
+    }
+  ],
+  "visual": [
+    {
+      "name": "prism",
+      "file": "vis_prism.stl",
+      "color": "#D9F2FA",
+      "opacity": 0.22
+    },
+    {
+      "name": "module",
+      "file": "vis_module.stl",
+      "color": "#1D2633",
+      "opacity": 1.0
+    },
+    {
+      "name": "board",
+      "file": "vis_board.stl",
+      "color": "#1F5E8C",
+      "opacity": 1.0
+    }
+  ],
+  "screen": {
+    "center": [
+      0,
+      -4.0,
+      29.4
+    ],
+    "normal": [
+      0,
+      -1,
+      0
+    ],
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "width": 23.349,
+    "height": 23.349,
+    "display": "holo"
+  },
+  "overall_mm": [
+    32.2,
+    43.2,
+    19.7
+  ],
+  "print_total": {
+    "grams": 13.7,
+    "hours": 0.61,
+    "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
+  },
+  "measure_first": [
+    "模块 PCB 长宽",
+    "可视区中心离 PCB 中心的偏移（排针那头为后）",
+    "棱镜实际边长"
+  ],
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+}

@@ -1,0 +1,89 @@
+# Cue Mini Glass 装配说明
+
+1.51" 透明 OLED（带转接板），128×64，95 PPI，主控 ESP32-S3 SuperMini。整体约 61.6 × 26.2 × 18 mm。
+
+![预览](preview.png)
+
+## 1. 买什么
+
+| 物料 | 数量 | 淘宝搜索关键词 | 价格 | 来源 |
+|---|---|---|---|---|
+| ESP32-S3 SuperMini 开发板 | 1 | ESP32-S3 SuperMini | ¥18–25（估） | 估计价，下单时为准 |
+| 1.51 寸透明 OLED 128×64 SSD1309（带转接板） | 1 | 1.51寸 透明OLED 12864 SSD1309 带转接板 | ¥50–60 | 淘宝搜索结果价，2026-11（中景园款 ¥57.6；裸屏 ¥24.5 要自己做升压驱动，不推荐；别买成 128×56） |
+| 30AWG 硅胶线（或 10cm 母对母杜邦线） | 1 | 30AWG 硅胶线 / 杜邦线 母对母 10cm | ¥3（估） | 估计价 |
+| 6×3mm 钕磁铁 | 4 | 钕铁硼 强磁 6x3mm | ¥2（估） | 估计价（20 颗一包） |
+
+合计约 **¥73–90**（含估价）。不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱。
+
+## 2. 先量再打印
+
+外壳尺寸按常见模块的典型值画的。东西到手后先用卡尺量这几项，和 `mini/variants.json` 里 `glass` 的 `case` 字段对一下，不一样就改了再重新生成：
+
+- 透明玻璃长宽厚
+- 可视区离玻璃下沿（排线那边）的距离
+- 转接板长宽
+
+```powershell
+D:\conda\envs\cad\python.exe D:\desk\hardware\h1\mini\hw\case.py --variant glass --preview
+```
+
+## 3. 打印什么
+
+参数：PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好。
+
+| 文件 | 怎么放 | 尺寸 mm | 用料 | 时长 |
+|---|---|---|---|---|
+| `base.stl` | 倒过来打（顶面贴床），玻璃缝朝下，不用支撑 | 61.6 × 26.2 × 18 | 10.5 g | 28 分钟 |
+| `plate.stl` | 平放，垫条朝上 | 57.6 × 22.2 × 5.5 | 6 g | 16 分钟 |
+
+时长和克数是体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准。
+
+## 4. 接线
+
+![接线图](wiring.svg)
+
+| 屏幕上的脚 | 接到 | 线色建议 |
+|---|---|---|
+| GND | GND | <span style="color:#1F2328">■</span> |
+| VCC | 3V3 | <span style="color:#D7263D">■</span> |
+| D0 / SCL | GPIO4 | <span style="color:#E8B400">■</span> |
+| D1 / SDA | GPIO5 | <span style="color:#2BA84A">■</span> |
+| RES | GPIO6 | <span style="color:#9AA4AE">■</span> |
+| DC | GPIO7 | <span style="color:#F28C28">■</span> |
+| CS | GPIO8 | <span style="color:#8E44AD">■</span> |
+
+不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。
+
+## 5. 刷固件
+
+第一次要装 PlatformIO（约 1 GB 下载），步骤见 [固件说明](../../firmware-cue/README.md)。之后每次：
+
+```powershell
+cd D:\desk\hardware\h1\mini\firmware-cue
+D:\conda\miniconda3\python.exe -m platformio run -e glass -t upload --upload-port COM5
+```
+
+`COM5` 换成设备管理器里看到的端口号。
+
+## 6. 组装
+
+1. 先不装壳：接好线、刷固件，确认透明屏能亮。排线很脆，全程别折。
+2. 主控放到底板右侧的垫条上，USB 口对准底座右侧开孔；转接板放在左侧。
+3. 透明玻璃从底座顶上的窄缝插下去，排线从缝里穿进底座，接到转接板上。
+4. 底板塞进底座底部，松的话点两滴胶。
+5. 4 颗磁铁粘进底板（可选）。
+
+## 7. 跑起来
+
+```powershell
+D:\conda\miniconda3\python.exe D:\desk\hardware\h1\mini\pc\cue_mini.py run --port COM5
+```
+
+电脑握手后自动认出这是哪款屏。AgentDeck 中枢开着时显示真实的 agent 会话；没开时放演示动画。
+不想买硬件先看效果：`cue_mini.py sim --variant glass` 按实物大小在电脑上模拟。
+
+## 8. 时间和风险
+
+- 快递 2–4 天；打印约 44 分钟；焊接约 25 分钟；组装约 20 分钟；第一次装开发环境 30–60 分钟，之后刷一次固件约 2 分钟。
+- 难度 3/5。主要风险：玻璃只有 1.2mm 厚，排线不能折；七款里最贵；注意分辨率是 128×64 不是 128×56。
+- 屏幕颜色、偏移这类参数不对时，看 [固件说明的上板对照表](../../firmware-cue/README.md)。

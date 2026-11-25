@@ -20,10 +20,73 @@
     "mirror": false,
     "pixel_color": "#FFFFFF",
     "layout": "nano",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 16,
+      "max": 23,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 0,
+      "assembly_min": 5,
+      "difficulty": 1,
+      "risk": "屏太小，只能显示最需要你的那一件事；一体板各家尺寸略有不同，外壳要按实物改"
+    },
+    "wiring": {
+      "pins": [],
+      "note": "一体板自带屏，不用接线。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-C3 0.42 寸 OLED 一体板",
+        "keyword": "ESP32-C3 0.42寸 OLED 开发板",
+        "qty": 1,
+        "price": [
+          15,
+          22
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 2,
+        "price": [
+          1,
+          1
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      }
+    ],
+    "case": {
+      "family": "pebble",
+      "board": [
+        20.4,
+        24.8,
+        4.5
+      ],
+      "tilt_deg": 20,
+      "oled_active": [
+        9.33,
+        5.18
+      ],
+      "oled_from_front": 4.0,
+      "measure": [
+        "一体板长宽厚（含 USB 口）",
+        "OLED 可视区离板子前边的距离"
+      ]
+    }
   },
   "mono": {
     "id": "mono",
@@ -46,10 +109,132 @@
     "mirror": false,
     "pixel_color": "#FFFFFF",
     "layout": "mono128",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 35,
+      "max": 46,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 10,
+      "assembly_min": 15,
+      "difficulty": 2,
+      "risk": "SH1106 和 SSD1306 外观一样，买错驱动会花屏；部分模块 VCC/GND 顺序相反"
+    },
+    "wiring": {
+      "pins": [
+        {
+          "screen": "GND",
+          "signal": "GND",
+          "board": "GND",
+          "color": "#1F2328"
+        },
+        {
+          "screen": "VCC",
+          "signal": "VCC",
+          "board": "3V3",
+          "color": "#D7263D"
+        },
+        {
+          "screen": "SCL",
+          "signal": "SCL",
+          "board": "GPIO4",
+          "color": "#E8B400"
+        },
+        {
+          "screen": "SDA",
+          "signal": "SDA",
+          "board": "GPIO5",
+          "color": "#2BA84A"
+        }
+      ],
+      "note": "不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-S3 SuperMini 开发板",
+        "keyword": "ESP32-S3 SuperMini",
+        "qty": 1,
+        "price": [
+          18,
+          25
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "1.3 寸 OLED 模块 SH1106 I2C 4 针 白色",
+        "keyword": "1.3寸 OLED SH1106 IIC 白色",
+        "qty": 1,
+        "price": [
+          10,
+          14
+        ],
+        "estimate": false,
+        "source": "淘宝搜索结果价，2026-11"
+      },
+      {
+        "item": "30AWG 硅胶线（或 10cm 母对母杜邦线）",
+        "keyword": "30AWG 硅胶线 / 杜邦线 母对母 10cm",
+        "qty": 1,
+        "price": [
+          3,
+          3
+        ],
+        "estimate": true,
+        "source": "估计价"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 4,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      },
+      {
+        "item": "M2×6 自攻螺丝",
+        "keyword": "M2 自攻螺丝 套装",
+        "qty": 2,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价"
+      }
+    ],
+    "case": {
+      "family": "wedge",
+      "module_pcb": [
+        35.4,
+        33.5
+      ],
+      "module_thickness": 4.0,
+      "module_glass": [
+        34.5,
+        23.0
+      ],
+      "glass_offset": -2.5,
+      "active_offset": -1.5,
+      "measure": [
+        "模块 PCB 长宽",
+        "玻璃外框尺寸和它离 PCB 中心的偏移",
+        "可视区中心偏移"
+      ]
+    }
   },
   "glass": {
     "id": "glass",
@@ -72,10 +257,139 @@
     "mirror": false,
     "pixel_color": "#9BDFFF",
     "layout": "mono128",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 73,
+      "max": 90,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 25,
+      "assembly_min": 20,
+      "difficulty": 3,
+      "risk": "玻璃只有 1.2mm 厚，排线不能折；七款里最贵；注意分辨率是 128×64 不是 128×56"
+    },
+    "wiring": {
+      "pins": [
+        {
+          "screen": "GND",
+          "signal": "GND",
+          "board": "GND",
+          "color": "#1F2328"
+        },
+        {
+          "screen": "VCC",
+          "signal": "VCC",
+          "board": "3V3",
+          "color": "#D7263D"
+        },
+        {
+          "screen": "D0 / SCL",
+          "signal": "SCL",
+          "board": "GPIO4",
+          "color": "#E8B400"
+        },
+        {
+          "screen": "D1 / SDA",
+          "signal": "SDA",
+          "board": "GPIO5",
+          "color": "#2BA84A"
+        },
+        {
+          "screen": "RES",
+          "signal": "RES",
+          "board": "GPIO6",
+          "color": "#9AA4AE"
+        },
+        {
+          "screen": "DC",
+          "signal": "DC",
+          "board": "GPIO7",
+          "color": "#F28C28"
+        },
+        {
+          "screen": "CS",
+          "signal": "CS",
+          "board": "GPIO8",
+          "color": "#8E44AD"
+        }
+      ],
+      "note": "不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-S3 SuperMini 开发板",
+        "keyword": "ESP32-S3 SuperMini",
+        "qty": 1,
+        "price": [
+          18,
+          25
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "1.51 寸透明 OLED 128×64 SSD1309（带转接板）",
+        "keyword": "1.51寸 透明OLED 12864 SSD1309 带转接板",
+        "qty": 1,
+        "price": [
+          50,
+          60
+        ],
+        "estimate": false,
+        "source": "淘宝搜索结果价，2026-11（中景园款 ¥57.6；裸屏 ¥24.5 要自己做升压驱动，不推荐；别买成 128×56）"
+      },
+      {
+        "item": "30AWG 硅胶线（或 10cm 母对母杜邦线）",
+        "keyword": "30AWG 硅胶线 / 杜邦线 母对母 10cm",
+        "qty": 1,
+        "price": [
+          3,
+          3
+        ],
+        "estimate": true,
+        "source": "估计价"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 4,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      }
+    ],
+    "case": {
+      "family": "glass_stand",
+      "glass": [
+        42.0,
+        27.2,
+        1.2
+      ],
+      "active_from_bottom": 7.0,
+      "adapter": [
+        30.0,
+        20.0,
+        1.6
+      ],
+      "measure": [
+        "透明玻璃长宽厚",
+        "可视区离玻璃下沿（排线那边）的距离",
+        "转接板长宽"
+      ]
+    }
   },
   "square": {
     "id": "square",
@@ -98,10 +412,150 @@
     "mirror": false,
     "pixel_color": null,
     "layout": "sq240",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 39.5,
+      "max": 46.5,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 20,
+      "assembly_min": 15,
+      "difficulty": 2,
+      "risk": "颜色反转、显存偏移这类参数要上板调（固件 README 有对照表）"
+    },
+    "wiring": {
+      "pins": [
+        {
+          "screen": "GND",
+          "signal": "GND",
+          "board": "GND",
+          "color": "#1F2328"
+        },
+        {
+          "screen": "VCC",
+          "signal": "VCC",
+          "board": "3V3",
+          "color": "#D7263D"
+        },
+        {
+          "screen": "SCL",
+          "signal": "SCL",
+          "board": "GPIO4",
+          "color": "#E8B400"
+        },
+        {
+          "screen": "SDA",
+          "signal": "SDA",
+          "board": "GPIO5",
+          "color": "#2BA84A"
+        },
+        {
+          "screen": "RES",
+          "signal": "RES",
+          "board": "GPIO6",
+          "color": "#9AA4AE"
+        },
+        {
+          "screen": "DC",
+          "signal": "DC",
+          "board": "GPIO7",
+          "color": "#F28C28"
+        },
+        {
+          "screen": "CS",
+          "signal": "CS",
+          "board": "GPIO8",
+          "color": "#8E44AD"
+        },
+        {
+          "screen": "BLK",
+          "signal": "BLK",
+          "board": "GPIO9",
+          "color": "#5B6770"
+        }
+      ],
+      "note": "不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-S3 SuperMini 开发板",
+        "keyword": "ESP32-S3 SuperMini",
+        "qty": 1,
+        "price": [
+          18,
+          25
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "1.54 寸 IPS 屏 ST7789 240×240（8 针带 CS）",
+        "keyword": "1.54寸 IPS 240x240 ST7789 SPI 8针",
+        "qty": 1,
+        "price": [
+          14.5,
+          14.5
+        ],
+        "estimate": false,
+        "source": "淘宝搜索结果价，2026-11"
+      },
+      {
+        "item": "30AWG 硅胶线（或 10cm 母对母杜邦线）",
+        "keyword": "30AWG 硅胶线 / 杜邦线 母对母 10cm",
+        "qty": 1,
+        "price": [
+          3,
+          3
+        ],
+        "estimate": true,
+        "source": "估计价"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 4,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      },
+      {
+        "item": "M2×6 自攻螺丝",
+        "keyword": "M2 自攻螺丝 套装",
+        "qty": 2,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价"
+      }
+    ],
+    "case": {
+      "family": "wedge",
+      "module_pcb": [
+        31.0,
+        39.0
+      ],
+      "module_thickness": 4.0,
+      "active_offset": 2.0,
+      "measure": [
+        "模块 PCB 长宽",
+        "可视区中心离 PCB 中心的偏移（排针那头为下）"
+      ]
+    }
   },
   "plus": {
     "id": "plus",
@@ -124,10 +578,150 @@
     "mirror": false,
     "pixel_color": null,
     "layout": "tall240x320",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 41,
+      "max": 52,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 20,
+      "assembly_min": 15,
+      "difficulty": 2,
+      "risk": "七款里个头最大，外壳打印最久；屏参数要上板调"
+    },
+    "wiring": {
+      "pins": [
+        {
+          "screen": "GND",
+          "signal": "GND",
+          "board": "GND",
+          "color": "#1F2328"
+        },
+        {
+          "screen": "VCC",
+          "signal": "VCC",
+          "board": "3V3",
+          "color": "#D7263D"
+        },
+        {
+          "screen": "SCL",
+          "signal": "SCL",
+          "board": "GPIO4",
+          "color": "#E8B400"
+        },
+        {
+          "screen": "SDA",
+          "signal": "SDA",
+          "board": "GPIO5",
+          "color": "#2BA84A"
+        },
+        {
+          "screen": "RES",
+          "signal": "RES",
+          "board": "GPIO6",
+          "color": "#9AA4AE"
+        },
+        {
+          "screen": "DC",
+          "signal": "DC",
+          "board": "GPIO7",
+          "color": "#F28C28"
+        },
+        {
+          "screen": "CS",
+          "signal": "CS",
+          "board": "GPIO8",
+          "color": "#8E44AD"
+        },
+        {
+          "screen": "BLK",
+          "signal": "BLK",
+          "board": "GPIO9",
+          "color": "#5B6770"
+        }
+      ],
+      "note": "不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-S3 SuperMini 开发板",
+        "keyword": "ESP32-S3 SuperMini",
+        "qty": 1,
+        "price": [
+          18,
+          25
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "2.0 寸 IPS 屏 ST7789 240×320（8 针带 CS）",
+        "keyword": "2.0寸 IPS 240x320 ST7789 SPI",
+        "qty": 1,
+        "price": [
+          16,
+          20
+        ],
+        "estimate": true,
+        "source": "估计价（同类 2.4 寸 IPS ¥19，淘宝搜索结果价，2026-11）"
+      },
+      {
+        "item": "30AWG 硅胶线（或 10cm 母对母杜邦线）",
+        "keyword": "30AWG 硅胶线 / 杜邦线 母对母 10cm",
+        "qty": 1,
+        "price": [
+          3,
+          3
+        ],
+        "estimate": true,
+        "source": "估计价"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 4,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      },
+      {
+        "item": "M2×6 自攻螺丝",
+        "keyword": "M2 自攻螺丝 套装",
+        "qty": 2,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价"
+      }
+    ],
+    "case": {
+      "family": "wedge",
+      "module_pcb": [
+        35.0,
+        52.0
+      ],
+      "module_thickness": 4.0,
+      "active_offset": 2.5,
+      "measure": [
+        "模块 PCB 长宽",
+        "可视区中心离 PCB 中心的偏移"
+      ]
+    }
   },
   "holo": {
     "id": "holo",
@@ -151,10 +745,145 @@
     "mirror": true,
     "pixel_color": null,
     "layout": "sq240",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 45,
+      "max": 76,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 25,
+      "assembly_min": 30,
+      "difficulty": 4,
+      "risk": "棱镜质量差异大；7 针无 CS 的屏要用 SPI 模式 3；屏幕保护膜要撕掉；画面镜像已由电脑端处理"
+    },
+    "wiring": {
+      "pins": [
+        {
+          "screen": "GND",
+          "signal": "GND",
+          "board": "GND",
+          "color": "#1F2328"
+        },
+        {
+          "screen": "VCC",
+          "signal": "VCC",
+          "board": "3V3",
+          "color": "#D7263D"
+        },
+        {
+          "screen": "SCL",
+          "signal": "SCL",
+          "board": "GPIO4",
+          "color": "#E8B400"
+        },
+        {
+          "screen": "SDA",
+          "signal": "SDA",
+          "board": "GPIO5",
+          "color": "#2BA84A"
+        },
+        {
+          "screen": "RES",
+          "signal": "RES",
+          "board": "GPIO6",
+          "color": "#9AA4AE"
+        },
+        {
+          "screen": "DC",
+          "signal": "DC",
+          "board": "GPIO7",
+          "color": "#F28C28"
+        },
+        {
+          "screen": "BLK",
+          "signal": "BLK",
+          "board": "GPIO9",
+          "color": "#5B6770"
+        }
+      ],
+      "note": "不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。 7 针屏没有 CS 脚，GPIO8 空着。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-S3 SuperMini 开发板",
+        "keyword": "ESP32-S3 SuperMini",
+        "qty": 1,
+        "price": [
+          18,
+          25
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "1.3 寸 IPS 屏 ST7789 240×240（7 针）",
+        "keyword": "1.3寸 IPS 240x240 ST7789 SPI 7针",
+        "qty": 1,
+        "price": [
+          12,
+          16
+        ],
+        "estimate": false,
+        "source": "淘宝搜索结果价，2026-11（¥15.9 一款）"
+      },
+      {
+        "item": "25.4mm 分光棱镜（1:1 半透半反）",
+        "keyword": "25.4mm 分光棱镜 半透半反 HoloCubic",
+        "qty": 1,
+        "price": [
+          10,
+          30
+        ],
+        "estimate": false,
+        "source": "淘宝搜索结果价，2026-11（¥6 左右的低价款镀膜质量不稳）"
+      },
+      {
+        "item": "30AWG 硅胶线（或 10cm 母对母杜邦线）",
+        "keyword": "30AWG 硅胶线 / 杜邦线 母对母 10cm",
+        "qty": 1,
+        "price": [
+          3,
+          3
+        ],
+        "estimate": true,
+        "source": "估计价"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 4,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      }
+    ],
+    "case": {
+      "family": "holo_cube",
+      "module_pcb": [
+        28.0,
+        39.0
+      ],
+      "module_thickness": 4.0,
+      "active_offset": -4.0,
+      "measure": [
+        "模块 PCB 长宽",
+        "可视区中心离 PCB 中心的偏移（排针那头为后）",
+        "棱镜实际边长"
+      ]
+    }
   },
   "round": {
     "id": "round",
@@ -177,9 +906,136 @@
     "mirror": false,
     "pixel_color": null,
     "layout": "round240",
-    "price": {},
-    "timeline": {},
-    "wiring": {},
-    "enclosure_dimensions_mm": {}
+    "price": {
+      "min": 33,
+      "max": 44,
+      "estimate": true,
+      "note": "不含 USB 数据线（有就不用买，没有约 ¥8）；PLA 外壳能免费打印，不计钱"
+    },
+    "timeline": {
+      "shipping_days": [
+        2,
+        4
+      ],
+      "first_setup_min": [
+        30,
+        60
+      ],
+      "flash_min": 2,
+      "solder_min": 20,
+      "assembly_min": 15,
+      "difficulty": 2,
+      "risk": "圆屏四角的内容会被裁掉（布局已按圆形设计）；部分模块是方 PCB"
+    },
+    "wiring": {
+      "pins": [
+        {
+          "screen": "GND",
+          "signal": "GND",
+          "board": "GND",
+          "color": "#1F2328"
+        },
+        {
+          "screen": "VCC",
+          "signal": "VCC",
+          "board": "3V3",
+          "color": "#D7263D"
+        },
+        {
+          "screen": "SCL",
+          "signal": "SCL",
+          "board": "GPIO4",
+          "color": "#E8B400"
+        },
+        {
+          "screen": "SDA",
+          "signal": "SDA",
+          "board": "GPIO5",
+          "color": "#2BA84A"
+        },
+        {
+          "screen": "RES",
+          "signal": "RES",
+          "board": "GPIO6",
+          "color": "#9AA4AE"
+        },
+        {
+          "screen": "DC",
+          "signal": "DC",
+          "board": "GPIO7",
+          "color": "#F28C28"
+        },
+        {
+          "screen": "CS",
+          "signal": "CS",
+          "board": "GPIO8",
+          "color": "#8E44AD"
+        },
+        {
+          "screen": "BLK",
+          "signal": "BLK",
+          "board": "GPIO9",
+          "color": "#5B6770"
+        }
+      ],
+      "note": "不同店家模块的针脚顺序可能不同，以屏幕背面丝印为准；只要同名的脚连同名的口就行。"
+    },
+    "bom": [
+      {
+        "item": "ESP32-S3 SuperMini 开发板",
+        "keyword": "ESP32-S3 SuperMini",
+        "qty": 1,
+        "price": [
+          18,
+          25
+        ],
+        "estimate": true,
+        "source": "估计价，下单时为准"
+      },
+      {
+        "item": "1.28 寸圆形 IPS 屏 GC9A01 240×240",
+        "keyword": "1.28寸 圆形 TFT GC9A01 SPI",
+        "qty": 1,
+        "price": [
+          10,
+          14
+        ],
+        "estimate": false,
+        "source": "淘宝搜索结果价，2026-11"
+      },
+      {
+        "item": "30AWG 硅胶线（或 10cm 母对母杜邦线）",
+        "keyword": "30AWG 硅胶线 / 杜邦线 母对母 10cm",
+        "qty": 1,
+        "price": [
+          3,
+          3
+        ],
+        "estimate": true,
+        "source": "估计价"
+      },
+      {
+        "item": "6×3mm 钕磁铁",
+        "keyword": "钕铁硼 强磁 6x3mm",
+        "qty": 4,
+        "price": [
+          2,
+          2
+        ],
+        "estimate": true,
+        "source": "估计价（20 颗一包）"
+      }
+    ],
+    "case": {
+      "family": "round_puck",
+      "module_pcb_d": 39.0,
+      "module_thickness": 4.0,
+      "glass_d": 35.6,
+      "tilt_deg": 15,
+      "measure": [
+        "圆形 PCB 直径（方 PCB 的款要改造型）",
+        "屏玻璃外径"
+      ]
+    }
   }
 }
