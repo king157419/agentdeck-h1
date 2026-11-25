@@ -7,30 +7,60 @@
       "file": "shell.stl",
       "mesh": "shell.mesh.json",
       "orientation": "侧放打印（左侧面贴床）：外形是侧面轮廓拉出来的，不用支撑；屏窗是一小段桥接",
-      "size_mm": [
-        24.6,
-        27.1,
-        19.2
+      "print_axis": [
+        1,
+        0,
+        0
       ],
-      "volume_cm3": 4.3,
-      "grams": 5.3,
-      "print_h": 0.24
+      "size_mm": [
+        22.2,
+        25.9,
+        18.4
+      ],
+      "volume_cm3": 3.68,
+      "grams": 4.6,
+      "print_h": 0.2
     }
   ],
   "visual": [
     {
-      "name": "board",
-      "file": "vis_board.stl",
-      "mesh": "vis_board.mesh.json",
-      "color": "#1F5E8C",
+      "name": "board_pcb",
+      "file": "vis_board_pcb.stl",
+      "mesh": "vis_board_pcb.mesh.json",
+      "material": "pcb_black",
+      "color": "#17191C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_usb",
+      "file": "vis_board_usb.stl",
+      "mesh": "vis_board_usb.mesh.json",
+      "material": "metal",
+      "color": "#B8BCC2",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_parts",
+      "file": "vis_board_parts.stl",
+      "mesh": "vis_board_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_oled",
+      "file": "vis_board_oled.stl",
+      "mesh": "vis_board_oled.mesh.json",
+      "material": "lcd_glass",
+      "color": "#0B0C0E",
       "opacity": 1.0
     }
   ],
   "screen": {
     "center": [
       0,
-      8.873,
-      10.756
+      8.72,
+      8.253
     ],
     "normal": [
       0,
@@ -42,23 +72,36 @@
       0.94,
       0.342
     ],
-    "width": 9.33,
+    "width": 9.196,
     "height": 5.18,
     "display": "surface"
   },
+  "usb": {
+    "center": [
+      0,
+      26.36,
+      15.077
+    ],
+    "dir": [
+      0,
+      0.94,
+      0.342
+    ]
+  },
   "overall_mm": [
-    24.6,
-    27.1,
-    19.2
+    22.2,
+    25.9,
+    18.4
   ],
   "print_total": {
-    "grams": 5.3,
-    "hours": 0.24,
+    "grams": 4.6,
+    "hours": 0.2,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [
-    "一体板长宽厚（含 USB 口）",
-    "OLED 可视区离板子前边的距离"
+    "一体板长宽厚（含 USB 口），确认是 USB-C 款",
+    "OLED 可视区离板子前边（USB 对面那头）的距离"
   ],
-  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好",
+  "dims_source": "01Space ESP32-C3-0.42LCD（USB-C 款）文字规格 23.5×18；OLED 裸屏规格书；OLED 在板上的位置无图纸"
 }

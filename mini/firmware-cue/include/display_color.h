@@ -8,7 +8,9 @@
 #include "panel_config.h"
 
 class CueDisplay : public lgfx::LGFX_Device {
-#if defined(CUE_PANEL_GC9A01)
+#if defined(CUE_PANEL_ILI9341)
+  lgfx::Panel_ILI9341 panel_;  // 只在 Wokwi 仿真里用（见 panel_config.h 末尾）
+#elif defined(CUE_PANEL_GC9A01)
   lgfx::Panel_GC9A01 panel_;
 #else
   lgfx::Panel_ST7789 panel_;
@@ -41,8 +43,8 @@ class CueDisplay : public lgfx::LGFX_Device {
       cfg.pin_busy = -1;
       cfg.memory_width = CUE_MEM_W;
       cfg.memory_height = CUE_MEM_H;
-      cfg.panel_width = CUE_WIDTH;
-      cfg.panel_height = CUE_HEIGHT;
+      cfg.panel_width = CUE_SIM_OY ? CUE_MEM_W : CUE_WIDTH;
+      cfg.panel_height = CUE_SIM_OY ? CUE_MEM_H : CUE_HEIGHT;
       cfg.offset_x = CUE_OFFSET_X;
       cfg.offset_y = CUE_OFFSET_Y;
       cfg.offset_rotation = 0;
@@ -82,9 +84,9 @@ inline void display_splash() {
   lcd.setTextDatum(middle_center);
   lcd.setTextColor(TFT_WHITE, TFT_BLACK);
   lcd.setTextSize(2);
-  lcd.drawString("Cue Mini", CUE_WIDTH / 2, CUE_HEIGHT / 2 - 12);
+  lcd.drawString("Cue Mini", CUE_SIM_OX + CUE_WIDTH / 2, CUE_SIM_OY + CUE_HEIGHT / 2 - 12);
   lcd.setTextSize(1);
-  lcd.drawString(CUE_VARIANT_ID, CUE_WIDTH / 2, CUE_HEIGHT / 2 + 14);
+  lcd.drawString(CUE_VARIANT_ID, CUE_SIM_OX + CUE_WIDTH / 2, CUE_SIM_OY + CUE_HEIGHT / 2 + 14);
 }
 
 inline void display_waiting() {
@@ -92,12 +94,12 @@ inline void display_waiting() {
   lcd.setTextDatum(middle_center);
   lcd.setTextColor(lcd.color565(110, 118, 130), TFT_BLACK);
   lcd.setTextSize(1);
-  lcd.drawString("Waiting for PC", CUE_WIDTH / 2, CUE_HEIGHT / 2);
+  lcd.drawString("Waiting for PC", CUE_SIM_OX + CUE_WIDTH / 2, CUE_SIM_OY + CUE_HEIGHT / 2);
 }
 
 // 像素是 RGB565 原生值（小端 u16），用 rgb565_t 告诉 LovyanGFX 格式，由它负责发给屏幕时的字节序。
 inline void display_push_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const uint16_t* pixels) {
-  lcd.pushImage(x, y, w, h, reinterpret_cast<const lgfx::rgb565_t*>(pixels));
+  lcd.pushImage(x + CUE_SIM_OX, y + CUE_SIM_OY, w, h, reinterpret_cast<const lgfx::rgb565_t*>(pixels));
 }
 
 inline void display_push_mono(const uint8_t*) {}

@@ -1,0 +1,7 @@
+# 固件先编译：在 mini/firmware-cue 里运行 pio run -e holo_sim
+[wokwi]
+version = 1
+firmware = '../../firmware-cue/.pio/build/holo_sim/firmware.bin'
+elf = '../../firmware-cue/.pio/build/holo_sim/firmware.elf'
+# 把仿真里的 USB 串口转发到本机 4000 端口，电脑端用 rfc2217://localhost:4000 连上来
+rfc2217ServerPort = 4000

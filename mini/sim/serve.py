@@ -12,7 +12,8 @@ import sys
 MINI = Path(__file__).resolve().parents[1]
 PORT = int(os.environ.get("PORT") or (sys.argv[1] if len(sys.argv) > 1 else 8766))
 # 发布后的路径 → 仓库里的位置
-ROUTES = {"variants.json": MINI / "variants.json", "frames/": MINI / "sim" / "frames", "hw/": MINI / "hw"}
+ROUTES = {"variants.json": MINI / "variants.json", "frames/": MINI / "sim" / "frames", "hw/": MINI / "hw",
+          "render/": MINI / "render" / "web"}
 SHELL = ('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
          '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'

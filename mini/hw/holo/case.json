@@ -7,12 +7,17 @@
       "file": "base.stl",
       "mesh": "base.mesh.json",
       "orientation": "倒过来打（顶面贴床），棱镜座朝下，不用支撑",
-      "size_mm": [
-        32.2,
-        43.2,
-        19.7
+      "print_axis": [
+        0,
+        0,
+        1
       ],
-      "volume_cm3": 6.88,
+      "size_mm": [
+        32.0,
+        43.4,
+        20.3
+      ],
+      "volume_cm3": 6.83,
       "grams": 8.5,
       "print_h": 0.38
     },
@@ -21,44 +26,108 @@
       "file": "plate.stl",
       "mesh": "plate.mesh.json",
       "orientation": "平放，垫条朝上",
+      "print_axis": [
+        0,
+        0,
+        1
+      ],
       "size_mm": [
-        28.2,
-        39.2,
+        28.0,
+        39.4,
         5.5
       ],
-      "volume_cm3": 4.17,
+      "volume_cm3": 4.16,
       "grams": 5.2,
       "print_h": 0.23
     }
   ],
   "visual": [
     {
+      "name": "module_glass",
+      "file": "vis_module_glass.stl",
+      "mesh": "vis_module_glass.mesh.json",
+      "material": "lcd_glass",
+      "color": "#0B0C0E",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_pcb",
+      "file": "vis_module_pcb.stl",
+      "mesh": "vis_module_pcb.mesh.json",
+      "material": "pcb_blue",
+      "color": "#1B3F8F",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_pads",
+      "file": "vis_module_pads.stl",
+      "mesh": "vis_module_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_fpc",
+      "file": "vis_module_fpc.stl",
+      "mesh": "vis_module_fpc.mesh.json",
+      "material": "fpc",
+      "color": "#C87A1E",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_parts",
+      "file": "vis_module_parts.stl",
+      "mesh": "vis_module_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
       "name": "prism",
       "file": "vis_prism.stl",
       "mesh": "vis_prism.mesh.json",
+      "material": "prism",
       "color": "#D9F2FA",
       "opacity": 0.22
     },
     {
-      "name": "module",
-      "file": "vis_module.stl",
-      "mesh": "vis_module.mesh.json",
-      "color": "#1D2633",
+      "name": "board_pcb",
+      "file": "vis_board_pcb.stl",
+      "mesh": "vis_board_pcb.mesh.json",
+      "material": "pcb_black",
+      "color": "#17191C",
       "opacity": 1.0
     },
     {
-      "name": "board",
-      "file": "vis_board.stl",
-      "mesh": "vis_board.mesh.json",
-      "color": "#1F5E8C",
+      "name": "board_usb",
+      "file": "vis_board_usb.stl",
+      "mesh": "vis_board_usb.mesh.json",
+      "material": "metal",
+      "color": "#B8BCC2",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_parts",
+      "file": "vis_board_parts.stl",
+      "mesh": "vis_board_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pads",
+      "file": "vis_board_pads.stl",
+      "mesh": "vis_board_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
       "opacity": 1.0
     }
   ],
   "screen": {
     "center": [
       0,
-      -4.0,
-      29.4
+      1.58,
+      29.96
     ],
     "normal": [
       0,
@@ -70,24 +139,62 @@
       0,
       1
     ],
-    "width": 23.349,
-    "height": 23.349,
-    "display": "holo"
+    "width": 23.4,
+    "height": 23.4,
+    "display": "holo",
+    "panel": {
+      "center": [
+        0,
+        1.58,
+        16.28
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ],
+      "up": [
+        0,
+        -1,
+        0
+      ],
+      "mirror": true
+    },
+    "prism": {
+      "center": [
+        0,
+        1.58,
+        29.96
+      ],
+      "size": 25.4
+    }
+  },
+  "usb": {
+    "center": [
+      0,
+      20.81,
+      8.13
+    ],
+    "dir": [
+      0,
+      1,
+      0
+    ]
   },
   "overall_mm": [
-    32.2,
-    43.2,
-    19.7
+    32.0,
+    43.4,
+    20.3
   ],
   "print_total": {
-    "grams": 13.7,
+    "grams": 13.6,
     "hours": 0.61,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [
-    "模块 PCB 长宽",
-    "可视区中心离 PCB 中心的偏移（排针那头为后）",
-    "棱镜实际边长"
+    "模块总厚（图纸没标）",
+    "棱镜实际边长、分光面的对角线方向"
   ],
-  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好",
+  "dims_source": "lcdwiki 1.3inch IPS（7 针）尺寸图；玻璃宽 26.1 按图缩放；棱镜 25.4 ±0.1~0.25"
 }

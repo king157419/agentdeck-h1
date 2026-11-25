@@ -39,3 +39,6 @@ research/acceptance/out/
 # 生成的媒体
 *.mp4
 *.mov
+
+# Blender 渲染原图（网页用 mini/render/web/ 里的 WebP）
+mini/render/out/

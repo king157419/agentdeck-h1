@@ -1,0 +1,184 @@
+{
+  "_meta": {
+    "date": "2026-11-25",
+    "units": "mm",
+    "convention": "dx,dy 为玻璃/有效区中心相对 PCB 外形中心的偏移；+y 指向「远离排针」的那条边，+x 向右（按图纸正面看，排针在上）。所以有效区比玻璃更靠近排针时 dy 为负。",
+    "confidence_levels": ["drawing（读自带尺寸的图纸）", "text spec（文字规格）", "estimate（推算/按图缩放）"],
+    "scratch_images": "C:/Users/king/AppData/Local/Temp/claude/2eaaed337eda2448/21daa49b-2f7f-466f-a3d7-0ed01b4c1ece/scratchpad/dims/"
+  },
+
+  "s3_supermini": {
+    "note": "没有找到带尺寸的官方图纸。两种常见版本：22.52x18（卖家规格，常见）和 23.5x18（espboards 页/博客）。espboards 的示意图按比例量下来 PCB 约 23.5，USB-C 壳再突出约 1.6，所以 22.52 很可能是不含 USB 突出或是另一批次。以实物卡尺为准。",
+    "pcb": {"length": 22.52, "width": 18.0, "length_alt": 23.5, "thickness": 1.0, "confidence": "text spec（长宽）/ estimate（厚度 1.0 是 SuperMini 常见的 1.0，未找到文字）"},
+    "total_height_with_parts": {"value": 4.2, "confidence": "estimate（PCB 1.0 + USB-C 壳约 3.2）"},
+    "usb_c": {"edge": "短边（一端）", "protrusion_beyond_pcb": 1.6, "shell_width_approx": 8.9, "shell_height_approx": 3.2, "confidence": "estimate（按 espboards 示意图缩放；USB-C 标准壳 8.94x3.26）"},
+    "header": {
+      "pitch": 2.54, "rows": 2, "pins_per_row": 9, "row_spacing_approx": 15.24,
+      "first_pin_from_usb_end_approx": 1.6, "side_inset_approx": 1.4,
+      "extra": "espboards 称共 38 个脚位：18 个侧排孔 + 背面 20 个金属半孔/焊盘（背面 GPIO33-48 等）",
+      "confidence": "text spec（数量、间距）/ estimate（位置，按示意图）"
+    },
+    "buttons": {"boot_reset": "BOOT 与 RESET 在正面、靠 USB 端，各占一侧，距 USB 端约 6–7 mm（示意图推算）", "confidence": "estimate"},
+    "usb_mode": "原生 USB（无 USB-UART 芯片）",
+    "sources": ["https://espboards.dev/esp32/esp32-s3-super-mini/", "https://cdn.espboards.net/boards/esp32-s3-super-mini/diagram-3200.png", "https://www.cnx-software.com/2024/04/23/4-99-esp32-s3-tiny-board-measures-just-23-50-x-18-mm/"],
+    "confidence": {"outline": "text spec", "pins": "text spec + estimate", "thickness_buttons_usb": "estimate"}
+  },
+
+  "c3_042_oled": {
+    "note": "有两种板，别混：A) 淘宝/速卖通最常见的「ESP32-C3 OLED 0.42」：Micro-USB + CP2102，25x20.5（espboards），你们现在的 20.4x24.8 接近这一款；B) 01Space ESP32-C3-0.42LCD：USB-C 原生，23.5x18，带 Qwiic。没有找到任一块的带尺寸图纸。",
+    "variant_A_microusb_cp2102": {"pcb_length": 25.0, "pcb_width": 20.5, "usb": "Micro-USB（CP2102）", "pins": 16, "confidence": "text spec（espboards）"},
+    "variant_B_01space_usbc": {"pcb_length": 23.5, "pcb_width": 18.0, "weight_g": 2.6, "usb": "USB-C，原生 USB-Serial-JTAG", "confidence": "text spec（cnx-software）"},
+    "pcb_thickness": {"value": null, "confidence": "未找到"},
+    "total_thickness": {"value": null, "confidence": "未找到；你们的 4.5 无依据也无反证"},
+    "oled_glass": {"outline": [12.0, 11.0], "thickness": 1.227, "confidence": "drawing（裸屏 HP7240-01 规格书，不是整板）"},
+    "oled_active_area": {"size": [9.196, 5.18], "position_in_glass": "活动区中心离玻璃上缘约 4.0，左右居中；玻璃下缘 3 mm 是 FPC 绑定区", "confidence": "drawing（裸屏）/ estimate（读图）"},
+    "oled_on_board_offsets": {"dx": null, "dy": null, "confidence": "未找到整板图纸，只能卡尺量。软件偏移：SSD1306 缓冲区 x=30,y=12（text spec，不是物理位置）"},
+    "usb_c_position": "B 款在短边中部；A 款 Micro-USB 在短边",
+    "sources": ["https://www.espboards.dev/esp32/esp32-c3-oled-042/", "https://github.com/01Space/ESP32-C3-0.42LCD", "https://docs.zephyrproject.org/latest/boards/01space/esp32c3_042_oled/doc/index.html", "https://datasheet.sic-components.com/HP7240.pdf"],
+    "confidence": {"outline": "text spec", "oled_panel": "drawing（裸屏）", "oled_on_board_position": "无数据"}
+  },
+
+  "oled_13_sh1106": {
+    "note": "下面是 Pololu 3760 的带尺寸图纸（35.4x33.5，4 孔，SPI 版），这块板就是淘宝上那种蓝/白 1.3 寸 128x64 的原版形状；4 脚 I2C 版常见同一块 PCB，但也有无孔、更小的版本，卖家之间差异大，买回来要量。Waveshare 的 1.3 寸（40.5x37.5）是另一种尺寸。",
+    "pcb": {"size": [35.4, 33.5], "thickness_pcb_plus_parts": "约 1.2（图上标 1.20，含义不清）", "confidence": "drawing"},
+    "glass_outline": {"size": [34.5, 23.0], "note": "高度 23.00 读自图纸；宽度 34.5 是 1.3 寸 SH1106 常见值，图纸里没标，属推断", "thickness_above_pcb": 1.5, "confidence": "drawing（高度、厚度）/ estimate（宽度）"},
+    "active_area": {"size": [29.42, 14.70], "confidence": "drawing"},
+    "offsets_from_pcb_center": {
+      "glass": {"dx": 0.0, "dy": 0.0},
+      "active": {"dx": 0.0, "dy": -3.2},
+      "note": "玻璃上下各留 5.25，所以与 PCB 居中；有效区在玻璃里偏向排针一侧（玻璃上缘到有效区上缘 0.95，有效区下缘到玻璃下缘 7.35）。你们现在的玻璃偏移 -2.5 是错的，该偏移其实属于有效区（约 -3.2）",
+      "confidence": "drawing"
+    },
+    "mounting_holes": {"count": 4, "diameter": 3.05, "inset_from_edges": 2.5, "spacing": [30.4, 28.5], "confidence": "drawing"},
+    "header": {"edge": "靠玻璃上缘一侧（顶边）", "pins": "SPI 版 7 脚，间距 2.54；4 脚 I2C 版用同一排位", "first_pin_from_left": 10.08, "from_top": 2.0, "pin_dia": 1.02, "confidence": "drawing（SPI 版）"},
+    "bottom_notch": {"width": 14.0, "depth": 10.7, "note": "PCB 底边中间有 14 mm 宽缺口（FPC 排线位置）；图上 10.70 是从左边到缺口的距离", "confidence": "drawing"},
+    "sources": ["https://www.pololu.com/product/3760", "https://www.pololu.com/file/0J1814/graphical-oled-display-128x64-1.3-white-spi-dimensions.pdf"],
+    "confidence": {"pcb_holes_active": "drawing", "glass_width": "estimate", "thickness": "drawing 含义不清"}
+  },
+
+  "oled_151_transparent": {
+    "note": "没有找到带尺寸的透明屏机械图（Waveshare 只给 3D zip，DFRobot 给 CAD zip，都是压缩包，按规定没下）。下面是文字规格 + 同系列（Winstar WEA012864A 1.54 寸，同 42.04x27.22 外形）图纸推算。",
+    "glass_panel": {"size": [42.04, 27.22], "size_alt_dfrobot": [41.92, 27.08], "thickness": 1.25, "confidence": "text spec（尺寸，Waveshare）/ text spec 搜索摘要（厚度 1.25，buydisplay）"},
+    "active_area": {"size": [35.05, 15.32], "pixel_pitch": 0.274, "note": "128x56 透明区；靠 FPC 一侧还有 8 行（约 2.19 mm）不透明但可显示的条带，所以整块点阵实际是 35.05x17.51", "confidence": "text spec"},
+    "active_area_position": {
+      "bottom_edge_to_first_lit_pixel": 7.6,
+      "bottom_edge_to_transparent_area": 9.8,
+      "horizontal": "左右居中",
+      "note": "「底边」指 FPC 一侧的玻璃边。按同系列 WEA012864A 图纸（FPC 侧留边约 5.39，点阵 17.51 在偏光片内居中）推算；你们现在的 7.0 偏小，透明区实际从约 9.8 开始，不透明条带从约 7.6 开始",
+      "confidence": "estimate"
+    },
+    "fpc": {"length": null, "width": null, "connector": "18 针 0.5 mm FPC（DFRobot 套件含反向 FPC0.5-18PIN 排线）", "confidence": "text spec（接口）/ 长宽未找到"},
+    "adapter_board": {
+      "waveshare": {"size": [41.0, 22.5], "connector": "PH2.0 7 脚排线", "confidence": "text spec"},
+      "dfrobot_fermion_dfr0934": {"size": [18.0, 28.0], "connector": "SPI + GDI", "confidence": "text spec"},
+      "more_common": "Waveshare 版转接板 41x22.5 在淘宝/海外更常见；国内小店多见 DFRobot 款或裸屏加自制转接，卖家差异大"
+    },
+    "sources": ["https://www.waveshare.com/wiki/1.51inch_Transparent_OLED", "https://wiki.dfrobot.com/dfr0934/", "https://www.buydisplay.com/blue-1-51-inch-transparent-oled-display-128x56-controller-ssd1309-spi", "https://cdn.soselectronic.com/productdata/44/f6/37629eba/wea012864awpp3n00000.pdf"],
+    "confidence": {"glass_size": "text spec", "active_area_size": "text spec", "active_position": "estimate", "adapter": "text spec", "fpc": "无"}
+  },
+
+  "ips_154_st7789": {
+    "note": "中景园 lcdwiki MSP1541，8 脚带 CS，这是淘宝最常见的一款。另见 31x39 之类的小板，但没有找到图纸。",
+    "pcb": {"size": [32.0, 43.72], "corner_chamfer": 1.0, "thickness": null, "confidence": "drawing（长宽）/ 厚度未标"},
+    "glass_outline": {"size": [31.52, 35.10], "confidence": "drawing"},
+    "active_area": {"size": [27.72, 27.72], "confidence": "drawing"},
+    "offsets_from_pcb_center": {"glass": {"dx": 0.0, "dy": 0.0}, "active": {"dx": 0.0, "dy": -1.55}, "note": "玻璃距上下缘各约 4.3（居中）；有效区下缘到玻璃下缘 5.24、上缘到玻璃上缘 2.14，故有效区偏向排针 1.55", "confidence": "drawing"},
+    "mounting_holes": {"count": 4, "diameter": 2.0, "inset_from_edges": 2.5, "spacing": [27.0, 38.72], "confidence": "drawing"},
+    "header": {"edge": "顶边", "pins": 8, "pitch": 2.54, "first_pin_from_left": 7.1, "from_top": 1.5, "confidence": "drawing"},
+    "thickness_total": {"value": null, "estimate": 3.5, "confidence": "estimate（图上无厚度；玻璃约 1.5 + PCB 1.0–1.6 + 背面元件）"},
+    "sources": ["http://www.lcdwiki.com/1.54inch_IPS_Module", "https://www.lcdwiki.com/images/b/b5/MSP1541-size.png"],
+    "confidence": {"dims": "drawing", "thickness": "estimate"}
+  },
+
+  "ips_20_st7789": {
+    "note": "lcdwiki MSP2008，8 脚带 CS（我们看到的是 8 脚版图）。",
+    "pcb": {"size": [36.48, 61.12], "corner_chamfer": 1.0, "thickness": null, "confidence": "drawing"},
+    "glass_outline": {"size": [36.0, 51.80], "confidence": "drawing"},
+    "active_area": {"size": [30.60, 40.80], "confidence": "drawing"},
+    "offsets_from_pcb_center": {"glass": {"dx": 0.0, "dy": 0.0}, "active": {"dx": 0.0, "dy": -2.70}, "note": "玻璃距上下缘各 4.66（居中）；有效区上缘到玻璃上缘 2.80、下缘到玻璃下缘约 8.25，故有效区偏向排针 2.7。你们现在写 +2.5，符号和数值都要核对", "confidence": "drawing"},
+    "mounting_holes": {"count": 4, "diameter": 2.0, "inset_from_edges": 2.5, "spacing": [31.48, 56.12], "confidence": "drawing"},
+    "header": {"edge": "顶边", "pins": 8, "pitch": 2.54, "first_pin_from_left": 9.35, "from_top": 1.5, "confidence": "drawing"},
+    "thickness_total": {"value": null, "estimate": 3.5, "confidence": "estimate"},
+    "sources": ["http://www.lcdwiki.com/2.0inch_IPS_Module", "https://www.lcdwiki.com/images/c/c1/MSP2008_Size.png"],
+    "confidence": {"dims": "drawing", "thickness": "estimate"}
+  },
+
+  "ips_13_st7789_7pin": {
+    "note": "lcdwiki 1.3inch IPS 模块，7 脚无 CS，孔 2 mm、焊盘较大。",
+    "pcb": {"size": [27.78, 39.22], "thickness": null, "confidence": "drawing"},
+    "glass_outline": {"size": [26.1, 29.22], "note": "高度 29.22 读自图纸；宽度按图缩放约 26.1", "confidence": "drawing（高度）/ estimate（宽度）"},
+    "active_area": {"size": [23.40, 23.40], "confidence": "drawing"},
+    "offsets_from_pcb_center": {"glass": {"dx": 0.0, "dy": 0.0}, "active": {"dx": 0.0, "dy": -1.58}, "note": "玻璃上下各留 5.00（居中）；有效区上缘到玻璃上缘 1.33、下缘到玻璃下缘 4.49。你们写的 -4 太大，应该是玻璃 0、有效区 -1.6", "confidence": "drawing"},
+    "mounting_holes": {"count": 4, "diameter": 2.0, "inset_from_edges": 2.5, "spacing": [22.78, 34.22], "pad_note": "焊盘比孔大（约 3.5）", "confidence": "drawing"},
+    "header": {"edge": "顶边", "pins": 7, "pitch": 2.54, "first_pin_from_left": 6.27, "last_pin_from_right": 6.27, "confidence": "drawing"},
+    "thickness_total": {"value": null, "estimate": 3.5, "confidence": "estimate"},
+    "sources": ["http://www.lcdwiki.com/1.3inch_IPS_Module", "https://www.lcdwiki.com/images/c/cb/1.3inch_IPS_Size.jpg"],
+    "confidence": {"dims": "drawing", "glass_width": "estimate", "thickness": "estimate"}
+  },
+
+  "round_128_gc9a01": {
+    "note": "lcdwiki MSP1281（中景园），带尾巴的圆形 PCB。别的卖家：Waveshare 40.4x37.5 圆 Φ37.5；某数据手册 35.6x38.1x1.5 的是裸屏；通用 1.28 手册 38x45.5x4.5。这一款是最常见的淘宝款。",
+    "pcb": {"shape": "圆 + 下方尾巴", "circle_diameter": 38.03, "tail_width": 23.0, "tail_height": 11.64, "total_length": 45.80, "thickness": 1.6, "confidence": "drawing"},
+    "glass": {"circle_diameter": 35.60, "length_with_tab": 38.10, "thickness": 1.5, "note": "玻璃圆与 PCB 圆同心（边距 1.22）；玻璃下方有一块梯形绑定区，使总长 38.10", "confidence": "drawing"},
+    "active_area": {"diameter": 32.40, "confidence": "drawing"},
+    "offsets": {"circle_center_to_pcb_bbox_center_dy": 3.885, "glass_circle_vs_pcb_circle": [0.0, 0.0], "active_vs_pcb_circle": [0.0, 0.0], "note": "圆心离 PCB 上缘 19.015，离下缘 26.785；相对包围盒中心 dy=+3.885（+y=远离排针）", "confidence": "drawing"},
+    "mounting_holes": {"count": 2, "diameter": 2.0, "spacing_x": 19.40, "from_bottom": 5.82, "location": "尾巴上，在排针上方", "confidence": "drawing"},
+    "header": {"pins": 7, "order": "BLK CS DC RES SDA SCL VCC GND（图为 8 位标注，含 CS）", "pitch": 2.54, "span": 17.78, "from_bottom": 1.47, "confidence": "drawing"},
+    "thickness": {"lcd": 1.5, "adhesive": 0.3, "pcb": 1.6, "smd_max": 1.1, "stack_without_header": 4.5, "with_header_pin_total": 11.78, "confidence": "drawing（分项）/ 4.5 为相加"},
+    "sources": ["https://www.lcdwiki.com/1.28inch_IPS_Module", "https://www.lcdwiki.com/res/MSP1281/MSP1281_Size.pdf"],
+    "confidence": {"all": "drawing"}
+  },
+
+  "prism_254": {
+    "edge_length": 25.4,
+    "tolerance": {"mks_newport_25_4": "±0.254", "edmund_25_0": "±0.10", "taobao_generic": "未找到；按 ±0.1 到 ±0.25 留余量", "confidence": "text spec（大厂）/ 估计（淘宝）"},
+    "coating_face": "分光膜镀在两块直角棱镜的斜边面上，也就是立方体内部的对角面（与 4 个抛光侧面成 45 度，过两条相对的棱）；外表面没有膜。反射/透射 50/50 ±5%（Edmund，text spec）",
+    "orientation_marking": "大厂的立方分光棱镜常在斜边所在的一块棱镜上做记号（点或箭头），入射光从该面进入；淘宝 HoloCubic 常见件是否有标记未找到，要用实物看对角线方向。",
+    "sources": ["https://www.edmundoptics.com/p/25mm-50r50t-standard-cube-beamsplitter/2384/", "https://www.newport.com/p/10BC16NP.4"],
+    "confidence": {"tolerance_big_vendor": "text spec", "marking": "未验证"}
+  },
+
+  "integrated_boards": {
+    "_note": "价格按 1 美元≈7.1 元折算，来自供应商页面或 2024-2026 年文章摘要，没有淘宝实价，都没有验证过 ≤60 元。",
+    "list": [
+      {
+        "name": "JC ESP32-2424S012 / 2424S012C（嘉立创/Jingcai 圆屏板）",
+        "screen": "1.28 寸圆 IPS 240x240 GC9A01，可选 CST816D 触摸", "chip": "ESP32-C3-MINI-1U 4MB",
+        "outline_mm": "38.5x37（不含壳），含壳约 Φ42", "price_rmb": "约 105-150（Banggood $14.93-20.78，CNX 2024）；淘宝价未验证",
+        "usb": "USB-C，供电+下载；是否原生 USB 未在页面确认（homeding 页 Arduino 设置里有 USB CDC On Boot、Integrated USB JTAG，暗示原生，置信中）",
+        "sources": ["https://www.cnx-software.com/2024/08/06/arduino-and-lvgl-compatible-esp32-c3-board-features-a-1-28-inch-round-touchscreen-display-fully-housed-in-a-case/", "https://homeding.github.io/boards/esp32c3/jczn-esp32-2424s012.htm"]
+      },
+      {
+        "name": "Waveshare ESP32-C6-LCD-1.47", "screen": "1.47 寸 172x320 ST7789（长条，不是方的）", "chip": "ESP32-C6FH4/FH8",
+        "outline_mm": "36.37x20.32（不含 USB 口，CNX）", "price_rmb": "约 85-92（官网 $11.99-12.99）",
+        "usb": "USB-C，官网写 full-speed USB，原生（C6 内置 USB-Serial-JTAG）；页面未写明，置信中",
+        "sources": ["https://www.waveshare.com/esp32-c6-lcd-1.47.htm", "https://cnx-software.com/?p=137986"]
+      },
+      {
+        "name": "Waveshare ESP32-S3-LCD-1.69", "screen": "1.69 寸 240x280 ST7789V2（接近方）", "chip": "ESP32-S3R8（8MB PSRAM，16MB flash）",
+        "outline_mm": "官网有外形图但文本无数值，未取得", "price_rmb": "约 113（官网 $15.99）",
+        "usb": "USB-C，用于下载和日志；S3 原生 USB，页面未写明 UART 芯片，置信中",
+        "sources": ["https://www.waveshare.com/esp32-s3-lcd-1.69.htm"]
+      },
+      {
+        "name": "LilyGO T-Display-S3", "screen": "1.9 寸 170x320 ST7789V，8 位并口", "chip": "ESP32-S3R8",
+        "outline_mm": "62x26x10（CNX）", "price_rmb": "约 105-165（聚合站 $15-23）",
+        "usb": "USB-C，S3 原生 USB",
+        "sources": ["https://www.cnx-software.com/2022/07/27/t-display-s3-board-offers-esp32-s3-wisoc-1-9-inch-color-lcd-and-lipo-battery-support/", "https://lilygo.cc/products/t-display-s3"]
+      },
+      {
+        "name": "M5Stack AtomS3", "screen": "0.85 寸 128x128 GC9107（方，但很小）", "chip": "ESP32-S3",
+        "outline_mm": "24x24x13（M5Stack 文档）", "price_rmb": "第三方 Newegg $57.99（约 410），M5 官方价未取得，原版已有停产迹象",
+        "usb": "USB-C，S3 原生 USB",
+        "sources": ["https://docs.m5stack.com/en/core/AtomS3", "https://docs.m5stack.com/en/products/sku/C123"]
+      },
+      {
+        "name": "GeekMagic SmallTV Pro（方块）", "screen": "1.54 寸 240x240 ST7789（方）", "chip": "ESP32-WROOM-32（Pro）；Ultra 是 ESP8266；论坛称新款有 S3 版",
+        "outline_mm": "35x39x45（来源配图是 Ultra，Pro 未验证）", "price_rmb": "论坛约 25 欧、Amazon 德国约 30 欧（约 200-240 元）；淘宝价未验证。Ultra 德国评测称 10 欧以内",
+        "usb": "USB-C；Pro 走 USB-串口芯片，S3 新款论坛称也是 USB-串口；原生 USB 无",
+        "sources": ["https://community.home-assistant.io/t/installing-esphome-on-geekmagic-smart-weather-clock-smalltv-pro/618029", "https://www.smartzone.de/geekmagic-smalltv-ultra-im-test/"]
+      }
+    ],
+    "not_found": "LilyGO T-QT Pro 的尺寸/价格没拿到（官网 429）"
+  }
+}

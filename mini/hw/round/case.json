@@ -7,51 +7,138 @@
       "file": "shell.stl",
       "mesh": "shell.mesh.json",
       "orientation": "底座朝下直接打；圆窗上沿有一段悬空，可以加一点支撑或接受轻微下垂",
-      "size_mm": [
-        44.2,
-        26.4,
-        52.7
+      "print_axis": [
+        0,
+        0,
+        1
       ],
-      "volume_cm3": 8.36,
-      "grams": 10.4,
-      "print_h": 0.46
+      "size_mm": [
+        42.2,
+        36.2,
+        52.1
+      ],
+      "volume_cm3": 6.32,
+      "grams": 7.8,
+      "print_h": 0.35
     },
     {
       "name": "cover",
       "file": "cover.stl",
       "mesh": "cover.mesh.json",
       "orientation": "平放",
-      "size_mm": [
-        40.2,
-        12.4,
-        39.4
+      "print_axis": [
+        0,
+        -0.966,
+        0.259
       ],
-      "volume_cm3": 2.54,
-      "grams": 3.1,
-      "print_h": 0.14
+      "size_mm": [
+        38.2,
+        11.4,
+        37.3
+      ],
+      "volume_cm3": 1.84,
+      "grams": 2.3,
+      "print_h": 0.1
+    },
+    {
+      "name": "plate",
+      "file": "plate.stl",
+      "mesh": "plate.mesh.json",
+      "orientation": "平放，垫条朝上",
+      "print_axis": [
+        0,
+        0,
+        1
+      ],
+      "size_mm": [
+        28.9,
+        32.2,
+        5.5
+      ],
+      "volume_cm3": 3.46,
+      "grams": 4.3,
+      "print_h": 0.19
     }
   ],
   "visual": [
     {
-      "name": "module",
-      "file": "vis_module.stl",
-      "mesh": "vis_module.mesh.json",
-      "color": "#1D2633",
+      "name": "module_glass",
+      "file": "vis_module_glass.stl",
+      "mesh": "vis_module_glass.mesh.json",
+      "material": "lcd_glass",
+      "color": "#0B0C0E",
       "opacity": 1.0
     },
     {
-      "name": "board",
-      "file": "vis_board.stl",
-      "mesh": "vis_board.mesh.json",
-      "color": "#1F5E8C",
+      "name": "module_pcb",
+      "file": "vis_module_pcb.stl",
+      "mesh": "vis_module_pcb.mesh.json",
+      "material": "pcb_blue",
+      "color": "#1B3F8F",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_pads",
+      "file": "vis_module_pads.stl",
+      "mesh": "vis_module_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_fpc",
+      "file": "vis_module_fpc.stl",
+      "mesh": "vis_module_fpc.mesh.json",
+      "material": "fpc",
+      "color": "#C87A1E",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_parts",
+      "file": "vis_module_parts.stl",
+      "mesh": "vis_module_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pcb",
+      "file": "vis_board_pcb.stl",
+      "mesh": "vis_board_pcb.mesh.json",
+      "material": "pcb_black",
+      "color": "#17191C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_usb",
+      "file": "vis_board_usb.stl",
+      "mesh": "vis_board_usb.mesh.json",
+      "material": "metal",
+      "color": "#B8BCC2",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_parts",
+      "file": "vis_board_parts.stl",
+      "mesh": "vis_board_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pads",
+      "file": "vis_board_pads.stl",
+      "mesh": "vis_board_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
       "opacity": 1.0
     }
   ],
   "screen": {
     "center": [
       0,
-      0.918,
-      31.087
+      0.947,
+      31.842
     ],
     "normal": [
       0,
@@ -63,24 +150,36 @@
       0.259,
       0.966
     ],
-    "width": 32.512,
-    "height": 32.512,
+    "width": 32.4,
+    "height": 32.4,
     "display": "surface",
     "round": true
   },
+  "usb": {
+    "center": [
+      0,
+      28.446,
+      8.13
+    ],
+    "dir": [
+      0,
+      1,
+      0
+    ]
+  },
   "overall_mm": [
-    44.2,
-    26.4,
-    52.7
+    42.2,
+    36.2,
+    52.1
   ],
   "print_total": {
-    "grams": 13.5,
-    "hours": 0.61,
+    "grams": 14.4,
+    "hours": 0.65,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [
-    "圆形 PCB 直径（方 PCB 的款要改造型）",
-    "屏玻璃外径"
+    "确认买到的是带尾巴的 MSP1281 款（Waveshare 款是 40.4×37.5 的另一种形状）"
   ],
-  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好",
+  "dims_source": "lcdwiki 中景园 MSP1281 尺寸图（含厚度分项）"
 }

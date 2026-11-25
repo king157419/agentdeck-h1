@@ -7,13 +7,18 @@
       "file": "shell.stl",
       "mesh": "shell.mesh.json",
       "orientation": "底面朝下直接打，前面板后仰 15°，不用支撑；屏窗上沿是桥接",
+      "print_axis": [
+        0,
+        0,
+        1
+      ],
       "size_mm": [
         39.6,
-        34.5,
-        41.3
+        34.6,
+        40.8
       ],
-      "volume_cm3": 12.18,
-      "grams": 15.1,
+      "volume_cm3": 12.24,
+      "grams": 15.2,
       "print_h": 0.68
     },
     {
@@ -21,37 +26,100 @@
       "file": "back.stl",
       "mesh": "back.mesh.json",
       "orientation": "平放，外面朝下",
+      "print_axis": [
+        0,
+        1,
+        0
+      ],
       "size_mm": [
         35.6,
         1.8,
-        35.3
+        34.2
       ],
-      "volume_cm3": 2.09,
-      "grams": 2.6,
-      "print_h": 0.12
+      "volume_cm3": 2.02,
+      "grams": 2.5,
+      "print_h": 0.11
     }
   ],
   "visual": [
     {
-      "name": "module",
-      "file": "vis_module.stl",
-      "mesh": "vis_module.mesh.json",
-      "color": "#1D2633",
+      "name": "module_glass",
+      "file": "vis_module_glass.stl",
+      "mesh": "vis_module_glass.mesh.json",
+      "material": "lcd_glass",
+      "color": "#0B0C0E",
       "opacity": 1.0
     },
     {
-      "name": "board",
-      "file": "vis_board.stl",
-      "mesh": "vis_board.mesh.json",
-      "color": "#1F5E8C",
+      "name": "module_pcb",
+      "file": "vis_module_pcb.stl",
+      "mesh": "vis_module_pcb.mesh.json",
+      "material": "pcb_blue",
+      "color": "#1B3F8F",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_pads",
+      "file": "vis_module_pads.stl",
+      "mesh": "vis_module_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_fpc",
+      "file": "vis_module_fpc.stl",
+      "mesh": "vis_module_fpc.mesh.json",
+      "material": "fpc",
+      "color": "#C87A1E",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_parts",
+      "file": "vis_module_parts.stl",
+      "mesh": "vis_module_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pcb",
+      "file": "vis_board_pcb.stl",
+      "mesh": "vis_board_pcb.mesh.json",
+      "material": "pcb_black",
+      "color": "#17191C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_usb",
+      "file": "vis_board_usb.stl",
+      "mesh": "vis_board_usb.mesh.json",
+      "material": "metal",
+      "color": "#B8BCC2",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_parts",
+      "file": "vis_board_parts.stl",
+      "mesh": "vis_board_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pads",
+      "file": "vis_board_pads.stl",
+      "mesh": "vis_board_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
       "opacity": 1.0
     }
   ],
   "screen": {
     "center": [
-      0,
-      6.085,
-      19.04
+      0.0,
+      5.674,
+      17.39
     ],
     "normal": [
       0,
@@ -63,14 +131,26 @@
       0.259,
       0.966
     ],
-    "width": 29.534,
-    "height": 14.767,
+    "width": 29.42,
+    "height": 14.7,
     "display": "surface"
+  },
+  "usb": {
+    "center": [
+      0,
+      33.965,
+      7.93
+    ],
+    "dir": [
+      0,
+      1,
+      0
+    ]
   },
   "overall_mm": [
     39.6,
-    34.5,
-    41.3
+    34.6,
+    40.8
   ],
   "print_total": {
     "grams": 17.7,
@@ -78,9 +158,9 @@
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [
-    "模块 PCB 长宽",
-    "玻璃外框尺寸和它离 PCB 中心的偏移",
-    "可视区中心偏移"
+    "模块 PCB 长宽、四个孔的间距（I2C 4 针版有的没孔或更小）",
+    "玻璃宽度"
   ],
-  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好",
+  "dims_source": "Pololu 3760（同款 1.3 寸 OLED 板）尺寸图；玻璃宽 34.5 为推断"
 }

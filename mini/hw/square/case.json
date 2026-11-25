@@ -7,51 +7,119 @@
       "file": "shell.stl",
       "mesh": "shell.mesh.json",
       "orientation": "底面朝下直接打，前面板后仰 15°，不用支撑；屏窗上沿是桥接",
-      "size_mm": [
-        35.2,
-        34.5,
-        46.6
+      "print_axis": [
+        0,
+        0,
+        1
       ],
-      "volume_cm3": 11.34,
-      "grams": 14.1,
-      "print_h": 0.63
+      "size_mm": [
+        36.2,
+        35.5,
+        50.6
+      ],
+      "volume_cm3": 12.34,
+      "grams": 15.3,
+      "print_h": 0.69
     },
     {
       "name": "back",
       "file": "back.stl",
       "mesh": "back.mesh.json",
       "orientation": "平放，外面朝下",
-      "size_mm": [
-        31.2,
-        1.8,
-        40.6
+      "print_axis": [
+        0,
+        1,
+        0
       ],
-      "volume_cm3": 2.11,
-      "grams": 2.6,
-      "print_h": 0.12
+      "size_mm": [
+        32.2,
+        1.8,
+        44.0
+      ],
+      "volume_cm3": 2.39,
+      "grams": 3.0,
+      "print_h": 0.13
     }
   ],
   "visual": [
     {
-      "name": "module",
-      "file": "vis_module.stl",
-      "mesh": "vis_module.mesh.json",
-      "color": "#1D2633",
+      "name": "module_glass",
+      "file": "vis_module_glass.stl",
+      "mesh": "vis_module_glass.mesh.json",
+      "material": "lcd_glass",
+      "color": "#0B0C0E",
       "opacity": 1.0
     },
     {
-      "name": "board",
-      "file": "vis_board.stl",
-      "mesh": "vis_board.mesh.json",
-      "color": "#1F5E8C",
+      "name": "module_pcb",
+      "file": "vis_module_pcb.stl",
+      "mesh": "vis_module_pcb.mesh.json",
+      "material": "pcb_blue",
+      "color": "#1B3F8F",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_pads",
+      "file": "vis_module_pads.stl",
+      "mesh": "vis_module_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_fpc",
+      "file": "vis_module_fpc.stl",
+      "mesh": "vis_module_fpc.mesh.json",
+      "material": "fpc",
+      "color": "#C87A1E",
+      "opacity": 1.0
+    },
+    {
+      "name": "module_parts",
+      "file": "vis_module_parts.stl",
+      "mesh": "vis_module_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pcb",
+      "file": "vis_board_pcb.stl",
+      "mesh": "vis_board_pcb.mesh.json",
+      "material": "pcb_black",
+      "color": "#17191C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_usb",
+      "file": "vis_board_usb.stl",
+      "mesh": "vis_board_usb.mesh.json",
+      "material": "metal",
+      "color": "#B8BCC2",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_parts",
+      "file": "vis_board_parts.stl",
+      "mesh": "vis_board_parts.mesh.json",
+      "material": "chip",
+      "color": "#1A1A1C",
+      "opacity": 1.0
+    },
+    {
+      "name": "board_pads",
+      "file": "vis_board_pads.stl",
+      "mesh": "vis_board_pads.mesh.json",
+      "material": "gold",
+      "color": "#C9A04A",
       "opacity": 1.0
     }
   ],
   "screen": {
     "center": [
-      0,
-      7.703,
-      25.077
+      0.0,
+      7.424,
+      23.92
     ],
     "normal": [
       0,
@@ -63,23 +131,36 @@
       0.259,
       0.966
     ],
-    "width": 27.659,
-    "height": 27.659,
+    "width": 27.72,
+    "height": 27.72,
     "display": "surface"
   },
+  "usb": {
+    "center": [
+      0,
+      34.793,
+      7.93
+    ],
+    "dir": [
+      0,
+      1,
+      0
+    ]
+  },
   "overall_mm": [
-    35.2,
-    34.5,
-    46.6
+    36.2,
+    35.5,
+    50.6
   ],
   "print_total": {
-    "grams": 16.7,
-    "hours": 0.75,
+    "grams": 18.3,
+    "hours": 0.82,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [
-    "模块 PCB 长宽",
-    "可视区中心离 PCB 中心的偏移（排针那头为下）"
+    "模块总厚（图纸没标）",
+    "确认买到的是 32×43.72 这一款（还有 31×39 的小板）"
   ],
-  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好"
+  "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好",
+  "dims_source": "lcdwiki 中景园 MSP1541 尺寸图（8 针带 CS）；厚度按同家圆屏图纸估"
 }

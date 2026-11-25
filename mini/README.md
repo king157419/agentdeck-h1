@@ -20,6 +20,10 @@
 - `sim/`：导出的画面（每款 6 个场景 + 演示动画）和对比网页 `page.html`。
 - `firmware-cue/`：7 款共用的固件（PlatformIO），协议见 `PROTOCOL.md`。
 - `hw/<id>/`：每款的外壳模型（STL/STEP）、接线图、装配说明 `BUILD.md`；生成脚本 `case.py`、`wiring.py`、`docs.py`。
+  尺寸按卖家尺寸图（来源见 `research/history/2026-11-25-module-dims.md`），到货先量。
+- `render/`：Blender 照片级效果图。`render.py` 在 Blender 里摆好外壳、屏幕真实画面、桌面和硬币，用 Cycles 渲染；
+  网页用的 WebP 在 `render/web/`。Blender 4.5 LTS 装在 `D:\desk\hardware\.blender`。
+- `wokwi/<id>/`：Wokwi 仿真工程，在 VS Code 里跑真固件，电脑端经 `rfc2217://localhost:4000` 发画面。见 `wokwi/README.md`。
 - `firmware-1602/`：上一代 1602 字符屏固件（MicroPython）。
 - `firmware-color/`：早期 Wokwi 彩屏仿真草稿。
 - `sim-web/`：早期网页画面原型。
@@ -32,6 +36,8 @@ D:\conda\miniconda3\python.exe mini\pc\cue_mini.py sim --all          # 7 款按
 D:\conda\miniconda3\python.exe mini\pc\cue_mini.py export             # 重新导出画面
 D:\conda\miniconda3\python.exe mini\pc\cue_mini.py run --port COM5    # 推到真机
 D:\conda\envs\cad\python.exe mini\hw\case.py --all --preview          # 重新生成外壳
+D:\desk\hardware\.blender\blender-4.5.15-windows-x64\blender.exe -b --factory-startup -P mini\render\render.py -- --all   # 重新渲染效果图
+D:\conda\miniconda3\python.exe mini\render\webp.py                   # 效果图转成网页用的 WebP
 ```
 
 共用电脑端（hook、会话状态）目前在根目录 `pc/`。

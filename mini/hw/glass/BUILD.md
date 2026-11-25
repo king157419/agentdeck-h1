@@ -1,6 +1,6 @@
 # Cue Mini Glass 装配说明
 
-1.51" 透明 OLED（带转接板），128×64，95 PPI，主控 ESP32-S3 SuperMini。整体约 61.6 × 26.2 × 18 mm。
+1.51" 透明 OLED（带转接板），128×64，93 PPI，主控 ESP32-S3 SuperMini。整体约 57.6 × 28.7 × 17.8 mm。
 
 ![预览](preview.png)
 
@@ -17,11 +17,11 @@
 
 ## 2. 先量再打印
 
-外壳尺寸按常见模块的典型值画的。东西到手后先用卡尺量这几项，和 `mini/variants.json` 里 `glass` 的 `case` 字段对一下，不一样就改了再重新生成：
+外壳尺寸按卖家尺寸图画的（Waveshare 文字规格（玻璃 42.04×27.22，有效区 35.05×17.54）；有效区位置按同外形 Winstar 屏推算；转接板按 Waveshare 款 41×22.5）。东西到手后先用卡尺量这几项，和 `mini/variants.json` 里 `glass` 的 `case` 字段对一下，不一样就改了再重新生成：
 
-- 透明玻璃长宽厚
-- 可视区离玻璃下沿（排线那边）的距离
-- 转接板长宽
+- 转接板长宽（Waveshare 款 41×22.5，DFRobot 款 18×28）
+- 最下面一行像素离玻璃下沿（排线那边）的距离
+- 排线长度
 
 ```powershell
 D:\conda\envs\cad\python.exe D:\desk\hardware\h1\mini\hw\case.py --variant glass --preview
@@ -33,8 +33,8 @@ D:\conda\envs\cad\python.exe D:\desk\hardware\h1\mini\hw\case.py --variant glass
 
 | 文件 | 怎么放 | 尺寸 mm | 用料 | 时长 |
 |---|---|---|---|---|
-| `base.stl` | 倒过来打（顶面贴床），玻璃缝朝下，不用支撑 | 61.6 × 26.2 × 18 | 10.5 g | 28 分钟 |
-| `plate.stl` | 平放，垫条朝上 | 57.6 × 22.2 × 5.5 | 6 g | 16 分钟 |
+| `base.stl` | 倒过来打（顶面贴床），玻璃缝朝下，不用支撑 | 57.6 × 28.7 × 17.8 | 10.3 g | 28 分钟 |
+| `plate.stl` | 平放，垫条朝上 | 53.6 × 24.7 × 5.5 | 6.2 g | 17 分钟 |
 
 时长和克数是体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准。
 
@@ -68,7 +68,7 @@ D:\conda\miniconda3\python.exe -m platformio run -e glass -t upload --upload-por
 ## 6. 组装
 
 1. 先不装壳：接好线、刷固件，确认透明屏能亮。排线很脆，全程别折。
-2. 主控放到底板右侧的垫条上，USB 口对准底座右侧开孔；转接板放在左侧。
+2. 主控放到底板的垫条上，USB 口对准底座右侧开孔；转接板架在底座里前后两条托条上（在主控上面）。
 3. 透明玻璃从底座顶上的窄缝插下去，排线从缝里穿进底座，接到转接板上。
 4. 底板塞进底座底部，松的话点两滴胶。
 5. 4 颗磁铁粘进底板（可选）。

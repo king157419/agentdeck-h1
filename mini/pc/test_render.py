@@ -89,9 +89,10 @@ class RenderTests(unittest.TestCase):
     def test_physical_dimensions(self):
         for key, variant in VARIANTS.items():
             with self.subTest(variant=key):
+                # 可视区来自卖家尺寸图，标称尺寸（1.54 寸之类）是四舍五入的，差 0.05 寸以内算对得上。
                 area = variant["active_area_mm"]
                 actual = area["width"] if key == "round" else math.hypot(area["width"], area["height"])
-                self.assertAlmostEqual(actual, variant["size_in"] * 25.4, places=2)
+                self.assertLess(abs(actual / 25.4 - variant["size_in"]), 0.05)
                 self.assertAlmostEqual(area["width"] * variant["ppi"] / 25.4,
                                        variant["width"], delta=.01)
 

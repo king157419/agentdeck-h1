@@ -17,8 +17,13 @@ class Link:
         import serial
 
         # 先关掉 DTR/RTS 再打开：ESP32 的原生 USB 会把这两根线的跳变当成复位信号。
-        self.serial = serial.Serial()
-        self.serial.port, self.serial.baudrate = port, 115200
+        # port 也可以是网址，比如 Wokwi 仿真转发出来的串口 rfc2217://localhost:4000。
+        if "://" in port:
+            self.serial = serial.serial_for_url(port, do_not_open=True)
+        else:
+            self.serial = serial.Serial()
+            self.serial.port = port
+        self.serial.baudrate = 115200
         self.serial.timeout, self.serial.write_timeout = timeout, 2
         self.serial.dtr = self.serial.rts = False
         self.serial.open()

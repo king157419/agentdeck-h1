@@ -102,3 +102,38 @@
 #else
 #error "在 platformio.ini 里用 -DCUE_VARIANT_xxx 选一款（nano/mono/glass/square/plus/holo/round）"
 #endif
+
+// ---- Wokwi 仿真（platformio.ini 里名字带 _sim 的 env 才会定义 CUE_SIM_WOKWI）----
+// Wokwi 的零件库没有 ST7789 / GC9A01 / SH1106 / SSD1309：彩屏换成同样 240 宽的 ILI9341（240×320），
+// 单色屏换成 SSD1306 128×64（I2C）。画面摆在替身屏正中，其余代码（握手、协议、USB 串口）和真机完全一样。
+#if defined(CUE_SIM_WOKWI)
+#if CUE_IS_MONO
+#define CUE_SIM_OX ((128 - CUE_WIDTH) / 2)
+#define CUE_SIM_OY ((64 - CUE_HEIGHT) / 2)
+#else
+#undef CUE_PANEL_ST7789
+#undef CUE_PANEL_GC9A01
+#define CUE_PANEL_ILI9341 1
+#undef CUE_MEM_W
+#undef CUE_MEM_H
+#define CUE_MEM_W 240
+#define CUE_MEM_H 320
+#undef CUE_OFFSET_X
+#undef CUE_OFFSET_Y
+#define CUE_OFFSET_X 0
+#define CUE_OFFSET_Y 0
+#undef CUE_HAS_CS
+#define CUE_HAS_CS 1
+#undef CUE_SPI_MODE
+#define CUE_SPI_MODE 0
+#undef CUE_INVERT
+#define CUE_INVERT false
+#undef CUE_RGB_ORDER
+#define CUE_RGB_ORDER false
+#define CUE_SIM_OX 0
+#define CUE_SIM_OY ((320 - CUE_HEIGHT) / 2)
+#endif
+#else
+#define CUE_SIM_OX 0
+#define CUE_SIM_OY 0
+#endif

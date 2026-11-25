@@ -124,6 +124,10 @@ header.top .meta { font-size: 13px; color: var(--muted); text-align: right; }
 .viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .viewer .fallback { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .viewer .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.photo { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--chip); }
+.photo figcaption { font-size: 13px; }
+.shots { margin-bottom: 10px; }
 .pixel-view { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 .pixel-view .frame { background: var(--mat); border-radius: 10px; padding: 14px; display: grid; place-items: center; overflow-x: auto; }
 .pixel-view img { image-rendering: pixelated; image-rendering: crisp-edges; display: block; max-width: none; }
@@ -233,7 +237,7 @@ footer { font-size: 13px; color: var(--muted); }
         <text x="840" y="44" text-anchor="middle">ESP32</text>
         <text class="small" x="840" y="62" text-anchor="middle">推到屏上</text>
         <rect class="node" x="630" y="140" width="260" height="56" rx="10"></rect>
-        <text x="760" y="164" text-anchor="middle">仿真窗口 · 本页的画面</text>
+        <text x="760" y="164" text-anchor="middle">仿真窗口 · Wokwi · 本页的画面</text>
         <text class="small" x="760" y="182" text-anchor="middle">同一份渲染代码</text>
         <path class="arrow" d="M160,105 L206,105"></path>
         <text class="small" x="183" y="96" text-anchor="middle">hook</text>
@@ -254,14 +258,16 @@ footer { font-size: 13px; color: var(--muted); }
         <li>帧协议：固件用的那份 C++ 解码器在电脑上编译，7 款各 32 帧逐像素和电脑端一致；坏包会被拒绝</li>
         <li>仿真窗口能读到真实的中枢数据</li>
         <li>7 款外壳都能生成，零件尺寸、打印克数在详情里</li>
+        <li>7 款固件都能编译（PlatformIO，espressif32 8.0.0），Wokwi 仿真版也能编译</li>
+        <li>效果图是 Blender 光线追踪算出来的：棱镜反射、透明屏透光都是按物理算的，不是画的</li>
       </ul>
     </section>
     <section>
       <h3>还没验证</h3>
       <ul>
-        <li>固件还没编译：本机没装 PlatformIO（约 1 GB 下载）</li>
+        <li>Wokwi 里实际跑一遍：要你在 VS Code 里点开仿真（需要 Wokwi 免费许可证）</li>
         <li>真屏参数：颜色反转、显存偏移、7 针屏的 SPI 模式，要上板调</li>
-        <li>外壳按常见模块的典型尺寸画的，到货先量再打印</li>
+        <li>外壳按卖家尺寸图画的；模块厚度、透明屏和两块主控板没有图纸，到货先量再打印</li>
         <li>打印时长按体积估算；价格以下单时为准</li>
       </ul>
     </section>
@@ -294,6 +300,7 @@ footer { font-size: 13px; color: var(--muted); }
   const state = {
     mode: "real",
     scene: "demo",
+    shot: store.get("cue-mini-shot") || "hero",
     selected: ORDER.includes(store.get("cue-mini-selected")) ? store.get("cue-mini-selected") : "plus",
     pxmm: Number(store.get("cue-mini-pxmm")) || DEFAULT_MM,
   };
@@ -423,6 +430,7 @@ footer { font-size: 13px; color: var(--muted); }
         renderScenes();
         renderBench();
         renderPixelView();
+        renderPhoto();
         viewer.setScene(state.scene);
       });
       group.appendChild(button);
@@ -470,7 +478,13 @@ footer { font-size: 13px; color: var(--muted); }
     section.innerHTML = `
       <div class="detail-head"><h2>${esc(v.name)}</h2><span class="sub">${esc(v.display)} · ${esc(v.driver)} · ${esc(v.controller)}</span></div>
       <div>
-        <div class="viewer" id="viewer"><img class="fallback" src="hw/${id}/preview.png" alt="${esc(v.name)} 外壳预览图"><span class="hint" id="viewer-hint">正在加载 3D 模型…</span></div>
+        <div class="seg shots" role="group" aria-label="看外观的方式" id="shots">
+          <button type="button" data-shot="hero" aria-pressed="${state.shot === "hero"}">效果图</button>
+          <button type="button" data-shot="section" aria-pressed="${state.shot === "section"}">剖面</button>
+          <button type="button" data-shot="3d" aria-pressed="${state.shot === "3d"}">3D 可转动</button>
+        </div>
+        <figure class="photo" id="photo" ${state.shot === "3d" ? "hidden" : ""}><img id="photo-img" alt="" width="1800" height="1200"><figcaption class="muted" id="photo-cap"></figcaption></figure>
+        <div class="viewer" id="viewer" ${state.shot === "3d" ? "" : "hidden"}><img class="fallback" src="hw/${id}/preview.png" alt="${esc(v.name)} 外壳预览图"><span class="hint" id="viewer-hint">正在加载 3D 模型…</span></div>
         <div class="pixel-view"><div class="frame" id="pixel-frame"></div><p class="muted" style="font-size:13px" id="pixel-caption"></p></div>
       </div>
       <div>
@@ -478,6 +492,7 @@ footer { font-size: 13px; color: var(--muted); }
           <dt>分辨率</dt><dd class="mono">${v.width}×${v.height} · ${Math.round(v.ppi)} PPI</dd>
           <dt>可视区</dt><dd class="mono">${v.active_area_mm.width} × ${v.active_area_mm.height} mm</dd>
           <dt>整机</dt><dd class="mono">${c ? c.overall_mm.join(" × ") + " mm" : "—"}</dd>
+          <dt>尺寸来源</dt><dd style="font-size:13px">${esc(v.case.dims_source || "常见模块的典型值")}</dd>
           <dt>适合</dt><dd>${esc(FIT[id])}</dd>
         </dl>
         <div class="cost">
@@ -507,8 +522,35 @@ footer { font-size: 13px; color: var(--muted); }
     paths.appendChild(pathRow("装配说明", `mini\\hw\\${id}\\BUILD.md`));
     paths.appendChild(pathRow("模型文件夹", `D:\\desk\\hardware\\h1\\mini\\hw\\${id}`));
     paths.appendChild(pathRow("刷固件", `python -m platformio run -e ${id} -t upload --upload-port COM5`));
+    paths.appendChild(pathRow("Wokwi 仿真工程", `D:\\desk\\hardware\\h1\\mini\\wokwi\\${id}`));
+    section.querySelectorAll("#shots button").forEach((button) => button.addEventListener("click", () => {
+      state.shot = button.dataset.shot;
+      store.set("cue-mini-shot", state.shot);
+      section.querySelectorAll("#shots button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      renderPhoto();
+    }));
     renderPixelView();
-    viewer.show(id);
+    renderPhoto();
+  }
+
+  // 效果图是 Blender（Cycles 光线追踪）离线渲染的：每款两张画面（7 个会话 / 等你批准）+ 一张剖面。
+  function renderPhoto() {
+    const id = state.selected;
+    const v = variants[id];
+    const photo = $("#photo"), holder = $("#viewer");
+    if (!photo || !holder) return;
+    const three = state.shot === "3d";
+    photo.hidden = three;
+    holder.hidden = !three;
+    if (three) { viewer.show(id); return; }
+    const scene = state.scene === "approval" ? "approval" : "busy";
+    const img = $("#photo-img");
+    img.src = state.shot === "section" ? `render/${id}_section_busy.webp` : `render/${id}_hero_${scene}.webp`;
+    img.alt = `${v.name} ${state.shot === "section" ? "剖面" : "效果图"}`;
+    $("#photo-cap").textContent = state.shot === "section"
+      ? "外壳从正中切开（屏模块和主控板不切），看里面怎么装：屏贴在前壁里侧，定位柱插进模块的安装孔，USB 线直接插在主控板上。"
+      : `Blender 光线追踪渲染，外壳和零件按卖家尺寸图建模，PLA 带 0.2 mm 层纹。旁边是一元硬币（直径 25 mm）。` +
+        (state.scene === "approval" || state.scene === "busy" ? "" : "效果图只渲了“7 个会话”和“等你批准”两个画面，其他画面看下面的像素图。");
   }
 
   // ---------- 对比表 ----------
@@ -543,6 +585,9 @@ footer { font-size: 13px; color: var(--muted); }
       ["推到真机（自动认出型号）", "python mini\\pc\\cue_mini.py run --port COM5"],
       ["不接硬件，看每帧要发多少字节", "python mini\\pc\\cue_mini.py run --dry-run --variant plus"],
       ["本机验证固件解码器", "python mini\\firmware-cue\\test\\run_native.py"],
+      ["编译固件（Wokwi 仿真版在款名后加 _sim）", "D:\\desk\\hardware\\.pio-venv\\Scripts\\pio.exe run -e plus_sim"],
+      ["连上 Wokwi 里跑着的仿真固件", "python mini\\pc\\cue_mini.py run --port rfc2217://localhost:4000"],
+      ["重新渲染效果图（Blender）", "blender.exe -b --factory-startup -P mini\\render\\render.py -- --all"],
     ];
     const box = $("#cmds");
     for (const [label, command] of list) {

@@ -13,24 +13,24 @@
 | `holo` | 1.3" IPS ST7789 240×240 + 分光棱镜 | ESP32-S3 SuperMini | LovyanGFX |
 | `round` | 1.28" 圆形 IPS GC9A01 240×240 | ESP32-S3 SuperMini | LovyanGFX |
 
-## 第一次：装 PlatformIO（约 30–60 分钟，大部分是下载）
-
-工具链约 1 GB，默认装在 C 盘用户目录。C 盘空间紧的话先把它指到 D 盘：
-
-```powershell
-$env:PLATFORMIO_CORE_DIR = "D:\platformio"
-D:\conda\miniconda3\python.exe -m pip install platformio
-```
-
 ## 编译和刷写
+
+本机已经有 PlatformIO（`D:\desk\hardware\.pio-venv`，工具链在 `D:\desk\hardware\.platformio`，和 firmware-color 共用）。
+2026-11-25 起 7 款都能编译通过（espressif32 8.0.0 + LovyanGFX 1.2.36 / U8g2 2.35）。
 
 ```powershell
 cd D:\desk\hardware\h1\mini\firmware-cue
-D:\conda\miniconda3\python.exe -m platformio run -e plus
-D:\conda\miniconda3\python.exe -m platformio run -e plus -t upload --upload-port COM5
+D:\desk\hardware\.pio-venv\Scripts\pio.exe run -e plus
+D:\desk\hardware\.pio-venv\Scripts\pio.exe run -e plus -t upload --upload-port COM5
 ```
 
 `plus` 换成你买的那款。刷不进去时：按住板子上的 BOOT 键，再插 USB，松开后重刷。
+
+## 不买硬件先仿真（Wokwi）
+
+每款还有一个 `<款>_sim` 环境，给 Wokwi 用：Wokwi 没有我们这几种屏，彩屏用同样 240 宽的 ILI9341 代替，
+单色屏用 SSD1306 128×64 代替，画面摆在替身屏正中；握手、协议、USB 串口和真机一模一样。
+工程和步骤见 [../wokwi/README.md](../wokwi/README.md)。
 
 ## 跑起来
 
