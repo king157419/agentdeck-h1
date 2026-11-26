@@ -20,10 +20,13 @@
 
 ## 氛围画面（cue_scenes.py）
 
-`render(state, variant, t, scene=...)`：scene 取 `garden`（默认）/`stars`/`tide`/`town`/`panel`（列表式）。
-每个会话是一个角色（Claude 用 Clawd 小螃蟹，素材在已 gitignore 的 `assets/_private/clawd/`，缺失时用内置格子）加它的“东西”。
+`render(state, variant, t, scene=...)`：scene 取 `shore`（默认，一幅画）/`panel`（列表式）。
+所有会话合成一幅海边小画：盆栽每一枝 = 一个干活的会话（出错的发黄、头顶下雨），漂流瓶 = 等你确认，
+新土里开花 = 做完、埋着种子 = 歇着；只有一只小螃蟹（Clawd，素材在已 gitignore 的 `assets/_private/clawd/`，
+缺失时用内置格子）跑去最要紧的地方。哪个会话属于哪个 agent 只用颜色暗示（花苞、瓶塞、花心）。
 导出按 `frames/<型号>/<风格>/` 分文件夹，默认风格再放一份在 `frames/<型号>/`；总览图 `sim/scenes_preview.png`。
-mono / glass / nano 只做了盆栽的 1 位版；黑底是 OLED 不发光的物理事实，holo 黑色即透明。
+mono / glass / nano 画同一幅画的 1 位线稿；黑底是 OLED 不发光的物理事实，holo 黑色即透明。
+网站版：`python mini/tools/build_site.py` 生成 `mini/web-dist/`（已 gitignore），再 `vercel deploy mini/web-dist --prod`。
 测试：`test_scenes.py`。
 实时审批显示中枢公开的命令摘要，最多 240 个字符，源命令较长时可能不完整。
 实时会话时长从最后一次中枢更新估算。

@@ -46,3 +46,4 @@ mini/render/glb/*.glb
 
 # third-party art for personal prototype only (not redistributable)
 mini/assets/_private/
+mini/web-dist/

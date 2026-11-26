@@ -127,8 +127,8 @@ def scenes_preview():
     square = VARIANTS["square"]
     blocks = []  # (标题, [[图…]…])
     rows = [[render(SCENARIOS[n], square, 0.5, scene=sc) for n in names] for sc in (*SCENES, "panel")]
-    blocks.append((f"Square 240x240 · 每行一种风格（盆栽 星图 潮汐 小楼 列表）· 每列一个状态：{' / '.join(names)}", rows, 1))
-    others = (("mono", "garden"), ("glass", "garden"), ("nano", "garden"))
+    blocks.append((f"Square 240x240 · 上：一幅画　下：列表 · 每列一个状态：{' / '.join(names)}", rows, 1))
+    others = (("mono", SCENES[0]), ("glass", SCENES[0]), ("nano", SCENES[0]))
     shots = []
     for key, sc in others:
         v = VARIANTS[key]
@@ -136,11 +136,11 @@ def scenes_preview():
                       for n in ("mixed", "approval", "done_error")])
     blocks.append(("Mono 128x64 / Glass 128x64（透明处显示为暗）/ Nano 72x40 · 3x · mixed approval done_error", shots, 3))
     holo = VARIANTS["holo"]
-    blocks.append(("Holo 240x240（黑色 = 透明）· 盆栽 星图 潮汐 小楼", [[render(SCENARIOS["mixed"], holo, 0.5, scene=sc)
-                                                              for sc in SCENES]], 1))
-    extra = [render(SCENARIOS["mixed"], VARIANTS["round"], 0.5, scene=sc) for sc in SCENES[:2]]
-    extra += [render(SCENARIOS["busy"], VARIANTS["plus"], 0.5, scene=sc) for sc in SCENES[:2]]
-    blocks.append(("Round 240（盆栽 星图）· Plus 240x320（盆栽 星图，7 个会话只显示 6 个）", [extra], 1))
+    holo = VARIANTS["holo"]
+    extra = [render(SCENARIOS[n], holo, 0.5) for n in ("mixed", "approval")]
+    extra += [render(SCENARIOS[n], VARIANTS["round"], 0.5) for n in ("mixed", "done_error")]
+    extra += [render(SCENARIOS[n], VARIANTS["plus"], 0.5) for n in ("busy", "approval")]
+    blocks.append(("Holo（黑色 = 透明）mixed approval · Round mixed done_error · Plus busy approval", [extra], 1))
     width = max(sum(im.width * scale + gap for im in row[:]) for _, rows_, scale in blocks for row in rows_) + gap
     height = sum(head + sum(max(im.height for im in row) * scale + gap for row in rows_)
                  for _, rows_, scale in blocks) + gap

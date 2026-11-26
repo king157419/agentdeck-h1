@@ -1,35 +1,39 @@
-"""Cue Mini 的“氛围画面”：把所有 agent 放进同一幅像素画里（盆栽、星图、潮汐、小楼）。
+"""Cue Mini 的氛围画面：所有 agent 合成一幅画（海边小院），不是一人一盆。
 
-每个会话 = 一个角色（Claude 是 Clawd 小螃蟹，其余同族）+ 它的“东西”（植物 / 星座 / 漂流瓶 / 窗户）。
-状态：RUN 忙碌生长、ASK 举牌求关注并带暖光、DONE 小庆祝、ERR 枯叶/乌云、IDLE 睡觉 zZ。
-全部是 (state, t) 的纯函数。彩屏先在 120×120（竖屏 120×160）的逻辑像素格上画，再整数倍放大 2×，
-文字用原生分辨率叠在上面；单色屏直接按原生像素画。
+画里的东西各管一种状态：
+- 盆栽：正在干活的会话。一盆植物，每个干活的会话是其中一枝，干得越久长得越高；出错的那枝发黄耷拉，头顶飘一朵下雨的云。
+- 漂流瓶：等你确认的会话。每个是一只被浪推上岸的瓶子，带一圈暖光。
+- 新土：做完和歇着的会话。做完的在土里开一朵花，歇着的是一小堆新翻的土（种子埋着，等下一个任务）。
+- 小螃蟹（Clawd）是画里唯一的角色，跑去最要紧的地方：等你时守在瓶子边举牌，出错时抬头看乌云，
+  干活时在盆栽边来回走，做完在花旁边蹦，全歇着就睡觉。
+- 哪个会话属于哪个 agent 只用颜色暗示：枝头花苞、瓶塞、花心是该 agent 的颜色（Claude 橙、Codex 绿、DeepSeek 蓝）。
+- 屏幕最下面一行字只说最要紧的一件事。
 
-背景：彩色 IPS 屏用暖色柔和的天空和地面，不用纯黑。OLED / 透明玻璃 / 全息棱镜里黑色就是“不发光”
-（透明屏上还是透明），所以 mono、glass、holo、nano 保持黑底，只让角色和物件发光。
+全部是 (state, t) 的纯函数。彩屏在 120×120（竖屏 120×160）的逻辑像素格上画，再整数倍放大 2×；
+1 位屏（mono / glass / nano）直接按原生像素画同一幅画的线稿版。
+背景：彩色 IPS 用暖色天空和沙滩；全息棱镜里黑色就是透明，只画发光的物件。
 """
 
 from dataclasses import dataclass
-from math import pi, sin
+from math import cos, log2, pi, sin
 
-from PIL import Image, ImageDraw
+from PIL import Image
 
 import cue_render as R
 from cue_brief import brief_request
 from cue_state import Session
-from sprites import (DARK, Pen, cloud, draw_agent, foam, hex_rgb, lift, mix, shade, sign, sparkle,
-                     stalk, thought, tile, tile_mask, tinted_tile, zzz)
+from sprites import BODY, Pen, cloud, draw_agent, foam, hex_rgb, lift, mix, sign, sparkle, zzz
 
-SCENES = ("garden", "stars", "tide", "town")
+SCENES = ("shore",)
 LOOKS = SCENES + ("panel",)
-DEFAULT_SCENE = "garden"
+DEFAULT_SCENE = "shore"
 NAMES = {"claude": "Claude", "codex": "Codex", "deepseek": "DeepSeek", "other": "Agent"}
 NEAREST = Image.Resampling.NEAREST
+MAX_BRANCHES, MAX_BOTTLES, MAX_BED = 4, 3, 4
 
 
 def scenes_for(variant):
-    """这块屏能放哪些场景（1 位屏只做了盆栽的 1-bit 版）。"""
-    return ("garden", "panel") if variant["pixel_color"] else LOOKS
+    return LOOKS
 
 
 def tick(t):
@@ -42,589 +46,358 @@ class Actor:
     session: object
     kind: str
     status: str
-    label: str
     index: int
 
 
-def actors(state, limit):
-    """按会话原顺序排位（状态变化时角色不换位置）；超过 limit 个就留下最需要关注的。"""
-    sessions = list(state.sessions)
+def actors(state):
+    """按会话原顺序；等你确认的那个会话记成 ASK。"""
     asking = state.pending.session_id if state.pending else None
-    if len(sessions) > limit:
-        ranked = sorted(range(len(sessions)), key=lambda i: (
-            R.PRIORITY["ASK" if sessions[i].id == asking else sessions[i].status], i))
-        sessions = [sessions[i] for i in sorted(ranked[:limit])]
-    result = []
-    for index, s in enumerate(sessions):
-        status = "ASK" if s.id == asking else s.status
-        label = (s.project or s.title or NAMES.get(s.agent, "Agent")).strip()
-        result.append(Actor(s, s.agent if s.agent in NAMES else "other", status, label, index))
-    return result
-
-
-SLEEPER = Actor(Session("none", "claude", "", "", "IDLE"), "claude", "IDLE", "", 0)
-
-
-def grid(n, tall):
-    """n 个角色放成几列几行。"""
-    if n <= 2:
-        return max(n, 1), 1
-    if n <= 4:
-        return 2, 2
-    return (2, 3) if tall else (3, 2)
-
-
-def cells(n, box, tall):
-    """把 box 切成格子，最后一行不满时居中。返回 [(中心 x, 行下沿 y, 格宽)]。"""
-    x0, y0, x1, y1 = box
-    cols, rows = grid(n, tall)
-    width, height = (x1 - x0) / cols, (y1 - y0) / rows
     out = []
-    for i in range(n):
-        r, c = divmod(i, cols)
-        in_row = min(cols, n - r * cols)
-        offset = (cols - in_row) * width / 2
-        out.append((round(x0 + offset + width * (c + .5)), round(y0 + height * (r + 1)), width))
+    for index, s in enumerate(state.sessions):
+        status = "ASK" if s.id == asking else s.status
+        out.append(Actor(s, s.agent if s.agent in NAMES else "other", status, index))
     return out
 
 
+def groups(acts):
+    """把会话分到画里的三样东西上（各有上限，超出的不画，但下面那行字照样会说）。"""
+    branches = [a for a in acts if a.status in ("RUN", "ERR")][:MAX_BRANCHES]
+    bottles = [a for a in acts if a.status == "ASK"][:MAX_BOTTLES]
+    bed = ([a for a in acts if a.status == "DONE"] + [a for a in acts if a.status == "IDLE"])[:MAX_BED]
+    return branches, bottles, bed
+
+
+def focus(acts):
+    """小螃蟹去哪：最要紧的那个状态。"""
+    return min((a.status for a in acts), key=lambda s: R.PRIORITY[s], default="IDLE")
+
+
+def tint(kind):
+    return BODY.get(kind, BODY["other"])
+
+
 # ---------------- 舞台 ----------------
+
+SKY_TOP, SKY_BOTTOM = "#F8E6CC", "#F3CDB5"
+SEA_TOP, SEA_BOTTOM = "#B1D0CD", "#7BA6B4"
+SAND, SAND_DARK, SAND_WET = "#E8D3AA", "#D9BE91", "#DCC49B"
+SOIL, SOIL_LIGHT, SOIL_DARK = "#8A6A55", "#A2826A", "#6F5444"
+GLOW = "#F6D79B"
+
 
 class Stage:
     def __init__(self, variant, dark_bg):
         self.round = variant["shape"] == "round"
         self.w, self.h = variant["width"] // 2, variant["height"] // 2
-        self.tall = self.h > 130
         self.dark = dark_bg
         self.floor = 97 if self.round else self.h - 17
-        self.safe = (16, 12, self.w - 16, self.floor) if self.round else (0, 0, self.w, self.floor)
-        self.limit = 4 if self.round else 6
+        self.base = self.floor - 5            # 物件落脚的那一行
+        self.shore = self.base - 30           # 浪花带顶
+        self.horizon = self.shore - (38 if self.h > 130 else 36)
+        self.left = 13 if self.round else 5
+        self.right = self.w - (13 if self.round else 5)
         self.img = Image.new("RGB", (self.w, self.h), "#000000")
         self.pen = Pen(self.img, tone=R.brighter if dark_bg else None)
-        self.texts = []
 
-    def bands(self, y0, y1, top, bottom, steps=None):
-        """纵向分档渐变（档数少一点，像素风里是一条一条的色带）。"""
+    def bands(self, y0, y1, top, bottom, steps):
         if self.dark:
             return
-        steps = steps or max(2, (y1 - y0) // 8)
         for i in range(steps):
             a, b = y0 + (y1 - y0) * i // steps, y0 + (y1 - y0) * (i + 1) // steps
             self.pen.rect(0, a, self.w, b - a, mix(top, bottom, i / max(1, steps - 1)))
 
-    def label(self, text, cx, y, color, width):
-        """文字用原生像素叠在上面，坐标是逻辑坐标。"""
-        self.texts.append((text, (round(cx * 2 - width), y * 2, round(cx * 2 + width), y * 2 + 17), color))
-
-
-def hop_offsets():
-    return (0, -2, -4, -5, -5, -4, -2, 0)
-
-
-def pose(actor, k):
-    """角色姿势：返回 draw_agent 的参数。k 已含个体相位。"""
-    s, status = actor.session, actor.status
-    if status == "RUN":
-        beat = (k // 2) % 2
-        eyes = "blink" if k % 26 == 0 else "look_r" if (k // 7) % 3 == 1 else "open"
-        return dict(eyes=eyes, left="mid" if beat else "low", right="low" if beat else "mid",
-                    dy=-1 if k % 8 == 0 else 0)
-    if status == "ASK":
-        return dict(eyes="wide", left="down", right="up", dy=0)
-    if status == "DONE":
-        cycle = k % 28
-        if cycle < 8:
-            return dict(eyes="happy", left="up", right="up", dy=hop_offsets()[cycle])
-        return dict(eyes="happy", left="down", right="down", dy=0)
-    if status == "ERR":
-        return dict(eyes="dizzy", left="low", right="low", dy=0, tint=("#8E8A94", .32))
-    return dict(eyes="sleep", left="low", right="low", dy=0, squash=1)
-
-
-def overlay(pen, actor, x, y, k, *, cloud_color="#B9B4C4"):
-    """角色头顶的小提示：举牌 / 想事情 / 庆祝亮点 / 乌云 / zZ。(x, y) 是角色格子左上角（没算 dy）。"""
-    s, status = actor.session, actor.status
-    if status == "ASK":
-        sign(pen, x + 11, y - 6 - ((k // 3) % 2), "#E3B567")
-    elif status == "RUN":
-        if s.tool in ("Think", "") or "思考" in (s.detail or ""):
-            thought(pen, x + 2, y - 12, k)
-        else:
-            for i in range(3):
-                if (k // 2 + i) % 3:
-                    pen.dot(x + 3 + i * 4, y - 3 - ((k // 2 + i * 2) % 3), "#F1DDA0")
-    elif status == "DONE":
-        cycle = k % 28
-        if cycle < 16:
-            spots = ((-3, 2), (16, 1), (2, -6), (13, -7), (-1, 10), (17, 9))
-            colors = ("#F4D58E", "#EFA9A0", "#A8D1C4", "#F4D58E", "#B8C2EA", "#EFA9A0")
-            for i, (dx, dy) in enumerate(spots):
-                if (cycle + i * 2) % 6 < 4:
-                    sparkle(pen, x + dx, y + dy - cycle // 4, colors[i], 0 if i % 2 else 1)
-    elif status == "ERR":
-        cloud(pen, x + 1, y - 9, cloud_color, lift(cloud_color, .25))
-        drop = (k // 2) % 4
-        pen.dot(x + 4, y - 2 + drop, "#9DB1C9")
-        pen.dot(x + 8, y - 1 + (drop + 2) % 4, "#9DB1C9")
-    else:
-        zzz(pen, x + 11, y + 2, k)
-
-
-def stand(pen, actor, x, y, k, *, shadow=None, cloud_color="#B9B4C4"):
-    p = pose(actor, k)
-    draw_agent(pen, actor.kind, x, y, shadow=shadow, tick=k, **p)
-    overlay(pen, actor, x, y + p.get("dy", 0) if actor.status == "DONE" else y, k, cloud_color=cloud_color)
-
-
-def sway_paste(pen, sprite, x, y, dx):
-    """植物的上半截左右摆 1 格，下半截不动。"""
-    half = max(1, sprite.height // 2)
-    pen.paste(sprite.crop((0, half, sprite.width, sprite.height)), x, y + half)
-    pen.paste(sprite.crop((0, 0, sprite.width, half)), x + dx, y)
-
-
-SWAY = (0, 0, 0, 1, 1, 1, 0, 0, 0, -1, -1, -1)
-
-
-# ---------------- 盆栽 ----------------
-
-WALL_TOP, WALL_BOTTOM = "#F6E8D3", "#EFD2B5"
-WOOD, WOOD_TOP, WOOD_LOW = "#B88A63", "#D3A77D", "#9E7452"
-
-
-def plant(st, actor, pot_x, pot_top, k):
-    """盆里的植物：RUN 按已用时长长高，DONE 开花，ERR 枯萎，IDLE 小芽。"""
-    pen, s, status = st.pen, actor.session, actor.status
-    elapsed = int(s.elapsed or 0)
-    if status == "RUN":
-        frame = min(12, 3 + elapsed // 12 + (1 if (k // 4) % 6 == 0 else 0))
-    elif status == "ASK":
-        frame = 7
-    elif status == "DONE":
-        frame = 10
-    elif status == "ERR":
-        frame = 6
-    else:
-        frame = 1
-    light, dark = ("#B3A86F", "#8E8458") if status == "ERR" else ("#97B88D", "#6E9473")
-    sprite, anchor = stalk(frame, light, dark)
-    x, y = pot_x + 7 - anchor, pot_top - sprite.height
-    sway_paste(pen, sprite, x, y, SWAY[(k // 3 + actor.index * 5) % 12] if status != "ERR" else 0)
-    top_x, top_y = pot_x + 7, y
-    if status == "DONE":
-        breath = (k // 4) % 2
-        for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1)):
-            if breath or abs(dx) + abs(dy) <= 2:
-                pen.dot(top_x + dx, top_y - 2 + dy, "#EDAEA6")
-        pen.rect(top_x - 1, top_y - 3, 3, 3, "#F4D58E")
-        pen.dot(top_x, top_y - 2, "#E6B866")
-    elif status == "ERR":
-        for dx, dy in ((0, 0), (1, 0), (2, 1), (3, 2), (3, 3)):
-            pen.dot(top_x + dx, top_y - 1 + dy, "#A89A62")
-        leaf = (k // 2) % 8
-        pen.dot(top_x + 5 - leaf % 3, top_y + 4 + leaf, "#B3A86F")
-    elif status == "RUN":
-        for i in range(2):
-            n = (k // 2 + i * 4) % 8
-            pen.dot(top_x - 4 + i * 8 + (n % 2), top_y - n, "#F1DDA0")
-    elif status == "ASK":
-        pass
-
-
-def pot(pen, x, y):
-    """花盆：x 是左边，y 是盆底下边沿（落在木板上）。14 宽 10 高。"""
-    pen.rect(x, y - 10, 14, 3, "#D39A74")
-    pen.rect(x, y - 10, 14, 1, "#E4B18E")
-    pen.rect(x + 1, y - 7, 12, 5, "#BE8260")
-    pen.rect(x + 2, y - 2, 10, 2, "#A56C4D")
-    pen.rect(x + 1, y - 7, 1, 5, "#CC9372")
-    pen.rect(x + 2, y - 11, 10, 1, "#7F6150")
-
-
-def background_garden(st, k):
-    pen = st.pen
-    if st.dark:
-        return
-    st.bands(0, st.h, WALL_TOP, WALL_BOTTOM, 12)
-    pen.rect(78, 8, 18, 18, "#F6DDB0")
-    pen.rect(80, 6, 14, 22, "#F6DDB0")
-    pen.rect(76, 10, 22, 14, "#F6DDB0")
-    pen.rect(80, 10, 14, 14, "#F9E7C3")
-    for base, y, w in ((5, 14, 16), (60, 6, 20)):
-        x = (base + k // 3) % (st.w + 40) - 30
-        pen.rect(x + 3, y + 3, w - 6, 5, "#FBF2E3")
-        pen.rect(x + 6, y, w - 12, 4, "#FBF2E3")
-
-
-def garden(st, acts, t):
-    pen, k = st.pen, tick(t)
-    background_garden(st, k)
-    x0, y0, x1, y1 = st.safe
-    top = y0 + 4
-    pen_color = (lambda c: c)
-    for actor, (cx, bottom, width) in zip(acts, cells(len(acts), (x0, top, x1, y1), st.tall)):
-        yp = bottom - 9
-        # 木板：整行通栏，同一行只画一次
-        if actor.index == 0 or yp != getattr(st, "_last_plank", None):
-            plank_y = yp
-            if st.dark:
-                pen.rect(0, plank_y, st.w, 1, "#8A6C54")
-            else:
-                pen.rect(0, plank_y, st.w, 3, WOOD_TOP)
-                pen.rect(0, plank_y + 3, st.w, 6, WOOD)
-                pen.rect(0, plank_y + 9, st.w, 2, mix(WALL_BOTTOM, "#8C6A52", .18))
-            st._last_plank = yp
-        kk = k + actor.index * 3
-        left = cx - 16
-        y = yp - 16
-        if actor.status == "ASK":
-            radius = 16 + abs((k // 2) % 6 - 3)
-            pen.glow(left + 7, y + 8, radius + 4, "#F6D79B", .50)
-        stand(pen, actor, left, y, kk, shadow=None if st.dark else mix(WOOD_TOP, "#7D5B45", .35))
-        pot(pen, left + 18, yp)
-        plant(st, actor, left + 18, yp - 10, kk)
-        st.label(actor.label, cx, yp + 2 if st.dark else yp + 3 - 1, "#FBF0DC" if not st.dark else "#E2C9AE",
-                 max(20, min(int(width), 58)) - 2)
-
-
-# ---------------- 星图 ----------------
-
-CONSTELLATIONS = (
-    ((-9, 6), (-4, -2), (2, 3), (8, -6), (11, 5)),
-    ((-8, -6), (-1, -9), (5, -3), (1, 4), (-6, 8)),
-    ((-10, 2), (-4, -5), (3, -6), (9, -1), (4, 7), (-3, 5)),
-    ((-7, -8), (0, -2), (8, -8), (-5, 6), (6, 6)),
-    ((-9, -3), (-3, 4), (4, -5), (10, 3), (0, 9)),
-    ((-8, 5), (-2, -4), (4, 2), (10, -4)),
-)
-SKY_TOP, SKY_BOTTOM = "#272B4D", "#76607F"
-
 
 def pseudo(seed):
-    """确定性的“随机数”：同一个 seed 永远给同一个结果。"""
-    seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF
-    return seed
+    return (seed * 1103515245 + 12345) & 0x7FFFFFFF
 
 
-def stars(st, acts, t):
-    pen, k = st.pen, tick(t)
-    st.bands(0, st.h, SKY_TOP, SKY_BOTTOM, 14)
-    # 背景小星星，一闪一闪
-    seed = 7
-    for i in range(34):
-        seed = pseudo(seed)
-        sx = seed % st.w
-        seed = pseudo(seed)
-        sy = seed % int(st.floor * .62)
-        phase = (k // 3 + i) % 7
-        pen.dot(sx, sy, "#EDE6D0" if phase else "#8F8BB5")
-        if phase == 0 and i % 3 == 0:
-            sparkle(pen, sx, sy, "#EDE6D0")
-    # 月亮：亮圆减去错开的一个圆，减掉的部分取当地天空色
-    mx, my = (st.w - 22, 16)
-    pen.draw.ellipse((mx - 6, my - 6, mx + 6, my + 6), fill=pen.color("#F5EACF"))
-    pen.draw.ellipse((mx - 2, my - 8, mx + 9, my + 4), fill=st.img.getpixel((mx + 12, my)) if not st.dark else 0)
-    x0, y0, x1, y1 = st.safe
-    ground = st.floor - 10
-    if not st.dark:
-        # 远处的小山和近处的草坡
-        for x in range(0, st.w):
-            far = ground - 8 + round(3 * sin(x / 13) + 2 * sin(x / 5 + 1))
-            pen.rect(x, far, 1, st.h - far, "#52497A")
-            near = ground + round(1.5 * sin(x / 9 + 2))
-            pen.rect(x, near, 1, st.h - near, "#3B3A64")
-            pen.dot(x, near, "#6A6496")
-    else:
-        pen.rect(0, ground, st.w, 1, "#8A86B0")
-    n = len(acts)
-    span = min(st.w - 8 if not st.round else x1 - x0, 40 * n)
-    for actor in acts:
-        cx = round((x0 + x1) / 2 - span / 2 + span / n * (actor.index + .5))
-        kk = k + actor.index * 3
-        cy = round(ground * (0.38 if not st.tall else 0.40))
-        constellation(st, actor, cx, cy, kk, k)
-        if actor.status == "ASK":
-            pen.glow(cx, ground - 8, 17 + abs((k // 2) % 6 - 3), "#F6D79B", .42)
-        stand(pen, actor, cx - 7, ground - 15, kk, shadow=None if st.dark else "#2C2C4E", cloud_color="#8B87A8")
-        st.label(actor.label, cx, ground + 4, "#D4CCE6", max(14, int(span / n)) - 1)
-
-
-def constellation(st, actor, cx, cy, k, global_k):
-    pen, status = st.pen, actor.status
-    shape = CONSTELLATIONS[actor.index % len(CONSTELLATIONS)]
-    points = [(cx + dx, cy + dy) for dx, dy in shape]
-    count = len(points)
-    if status == "RUN":
-        lit = 1 + (k // 4) % (count + 2)
-        lit = min(lit, count)
-        color, line = "#F4E3B0", "#8B86B3"
-    elif status == "ASK":
-        lit, color, line = count, "#F6CD86", "#B9966A"
-        pen.glow(cx, cy, 15 + abs((k // 2) % 6 - 3), "#C9976A", .35)
-    elif status == "DONE":
-        lit, color, line = count, "#F8EDC6", "#A9A2C8"
-    elif status == "ERR":
-        lit, color, line = 2, "#8E89AE", "#6A6592"
-    else:
-        lit, color, line = 0, "#8E89AE", "#6A6592"
-    for i in range(count - 1):
-        if i + 1 < lit:
-            pen.line(*points[i], *points[i + 1], line)
-    for i, (x, y) in enumerate(points):
-        if i < lit:
-            pen.rect(x - 1 if (status != "RUN" or i == lit - 1) else x, y, 1, 1, color)
-            pen.dot(x, y, color)
-            if status in ("DONE", "ASK") or i == lit - 1:
-                sparkle(pen, x, y, color, 1)
-        else:
-            pen.dot(x, y, "#6F6A9B")
-    if status == "ERR":
-        cloud(pen, cx - 6, cy - 4, "#8B87A8", "#A6A1C0")
-        pen.dot(cx - 5, cy - 6, "#C98A82")
-    if status == "DONE":
-        cycle = (global_k + actor.index * 7) % 40
-        if cycle < 14:
-            sx, sy = 10 + cycle * 7 - 40 + st.w // 2, 6 + cycle * 3
-            for j in range(6):
-                pen.dot(sx - j, sy - j // 2, mix("#F8EDC6", SKY_TOP if not st.dark else "#000000", j / 6))
-    if status == "IDLE":
-        pass
-
-
-# ---------------- 潮汐 ----------------
-
-SEA_TOP, SEA_BOTTOM = "#B1D0CD", "#7BA6B4"
-SAND, SAND_DARK = "#E8D3AA", "#D9BE91"
-
-
-def bottle(pen, x, y, vertical=False):
-    """漂流瓶：横躺 10×5，里面有张纸条；vertical 时竖着半沉。"""
-    glass, edge = "#D5E9E4", "#8EB6B4"
-    if vertical:
-        pen.rect(x, y, 5, 9, edge)
-        pen.rect(x + 1, y + 1, 3, 8, glass)
-        pen.rect(x + 1, y + 4, 3, 3, "#F8EDD2")
-        pen.rect(x + 1, y - 2, 3, 2, "#C9996B")
+def backdrop(st, k):
+    """天、海、浪花、沙滩。"""
+    pen, w = st.pen, st.w
+    hz, shore = st.horizon, st.shore
+    if st.dark:
+        for row, y in enumerate(range(hz + 6, shore, 9)):
+            shift = (k // 2) * (1 if row % 2 else -1)
+            for x in range(-18, w + 18, 26):
+                pen.rect(x + (row * 9 + shift) % 26, y, 5, 1, "#78A3B1")
+        for x in range(0, w, 2):
+            pen.dot(x, shore + 12 + round(sin(x / 6 + k / 3) * 1.4), "#C9B48E")
         return
+    st.bands(0, hz, SKY_TOP, SKY_BOTTOM, max(3, hz // 9))
+    st.bands(hz, shore + 8, SEA_TOP, SEA_BOTTOM, 6)
+    # 太阳半落在海平线上，水面一条碎金
+    sx = w - 30
+    pen.rect(sx, hz - 9, 15, 9, "#F8DAAA")
+    pen.rect(sx + 2, hz - 11, 11, 3, "#F8DAAA")
+    pen.rect(sx + 4, hz - 9, 7, 8, "#FBE8C4")
+    for i in range(4):
+        pen.rect(sx + 2 + (i * 5 + k // 3) % 12 - 2, hz + 3 + i * 6, 8 - i * 2, 1, "#F2DDB8")
+    for base_x, y, cw in ((8, hz // 3, 16), (58, max(3, hz // 6), 13)):
+        x = (base_x + k // 4) % (w + 40) - 30
+        pen.rect(x + 3, y + 2, cw - 6, 4, "#FCF1E0")
+        pen.rect(x + 6, y, cw - 12, 3, "#FCF1E0")
+    for row, y in enumerate(range(hz + 5, shore, 7)):
+        shift = (k // 2) * (1 if row % 2 else -1)
+        for x in range(-18, w + 18, 22):
+            pen.rect(x + (row * 9 + shift) % 22, y, 5, 1, "#CFE5E1")
+    # 远处一只小帆船，很慢地漂
+    bx = (k // 12) % (w + 30) - 15
+    pen.rect(bx, hz + 2, 9, 2, "#9C8C84")
+    pen.rect(bx + 1, hz + 4, 7, 1, "#8A7B74")
+    for j in range(6):
+        pen.rect(bx + 4, hz + 1 - j, max(1, 5 - j), 1, "#FBF3E6")
+    pen.rect(bx + 3, hz - 5, 1, 7, "#8A7B74")
+    # 沙滩，再铺 oga-shoreline 的 8 帧浪花（上水下沙）
+    pen.rect(0, shore + 16, w, st.h - shore - 16, SAND)
+    for i in range(30):
+        x = pseudo(i * 31 + 5) % w
+        y = shore + 20 + pseudo(i * 17 + 9) % max(1, st.h - shore - 20)
+        pen.dot(x, y, SAND_DARK)
+    frame = foam((k // 2) % 8).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    mapped = Image.new("RGB", frame.size)
+    palette = {(255, 0, 255): SEA_BOTTOM, (255, 255, 255): "#F3EEE2"}
+    for yy in range(16):
+        for xx in range(16):
+            mapped.putpixel((xx, yy), hex_rgb(palette.get(frame.getpixel((xx, yy)), SAND_WET)))
+    for x in range(0, w, 16):
+        st.img.paste(mapped, (x, shore))
+
+
+# ---------------- 盆栽：干活的会话 ----------------
+
+def pot(pen, x, bottom, shadow):
+    """大花盆，22 宽 14 高，x 是左边，bottom 是盆底那一行。"""
+    if shadow:
+        pen.rect(x + 2, bottom + 1, 20, 1, shadow)
+    pen.rect(x + 2, bottom - 15, 18, 1, SOIL_DARK)
+    pen.rect(x, bottom - 14, 22, 4, "#D39A74")
+    pen.rect(x, bottom - 14, 22, 1, "#E4B18E")
+    pen.rect(x + 1, bottom - 10, 20, 7, "#BE8260")
+    pen.rect(x + 2, bottom - 3, 18, 3, "#A56C4D")
+    pen.rect(x + 2, bottom - 10, 2, 7, "#CC9372")
+    pen.rect(x + 1, bottom - 10, 20, 1, "#A8714F")
+
+
+SPREAD = {1: (0,), 2: (-3, 3), 3: (-5, 0, 5), 4: (-6, -2, 2, 6)}
+SWAY = (0, 0, 0, 1, 1, 1, 0, 0, 0, -1, -1, -1)
+LEAF, LEAF_DARK = "#97B88D", "#6E9473"
+WILT, WILT_DARK = "#C9B47E", "#A08E5E"
+
+
+def branch_height(actor):
+    """干得越久越高，先快后慢：20 秒约 14 格，1 分钟约 20 格，10 分钟顶到 30 格。"""
+    if actor.status == "ERR":
+        return 12
+    elapsed = max(0, int(actor.session.elapsed or 0))
+    return 8 + min(22, round(6 * log2(1 + elapsed / 20)))
+
+
+def branch(pen, x, soil, height, lean, sway, wilted, bud):
+    """一枝：茎往外斜着长，叶子左右交替；出错的那枝发黄、梢头耷拉下来。返回梢头 (x, y)。"""
+    light, dark = (WILT, WILT_DARK) if wilted else (LEAF, LEAF_DARK)
+    sx = x
+    for j in range(height):
+        f = j / max(1, height - 1)
+        sx = x + round(lean * 4 * f * f) + (round(sway * f) if j > height // 2 else 0)
+        pen.dot(sx, soil - j, dark)
+        if j >= 2 and j % 3 == 2 and j < height - 1:
+            side = 1 if (j // 3) % 2 else -1
+            if wilted:
+                pen.dot(sx + side, soil - j + 1, light)
+                pen.dot(sx + side * 2, soil - j + 2, light)
+            else:
+                pen.rect(sx + side * 2 if side < 0 else sx + 1, soil - j - 1, 2, 1, light)
+                pen.dot(sx + side, soil - j, light)
+                pen.dot(sx + side * 3, soil - j - 2, lift(light, .15))
+    tip_x, tip_y = sx, soil - height + 1
+    if wilted:
+        d = 1 if lean >= 0 else -1
+        for ddx, ddy in ((d, 0), (2 * d, 1), (2 * d, 2), (3 * d, 3)):
+            pen.dot(tip_x + ddx, tip_y + ddy, dark)
+        pen.dot(tip_x + 3 * d, tip_y + 4, light)
+        return tip_x, tip_y
+    pen.rect(tip_x - 1, tip_y - 2, 3, 2, bud)
+    pen.dot(tip_x, tip_y - 3, lift(bud, .35))
+    pen.dot(tip_x - 1, tip_y, light)
+    pen.dot(tip_x + 1, tip_y, light)
+    return tip_x, tip_y - 3
+
+
+def potted(st, branches, k):
+    """一盆植物，每个干活的会话一枝。返回 (盆中心 x, 最高枝顶 y)。"""
+    pen = st.pen
+    x = st.left + 2
+    cx, soil = x + 11, st.base - 16
+    pot(pen, x, st.base, None if st.dark else mix(SAND, "#7D5B45", .3))
+    if not branches:
+        for dx, h in ((-1, 4), (1, 3)):
+            branch(pen, cx + dx, soil, h, dx, 0, False, LEAF)
+        return cx, soil - 6
+    top = soil
+    for i, (actor, dx) in enumerate(zip(branches, SPREAD[len(branches)])):
+        err = actor.status == "ERR"
+        lean = (-1 if dx < 0 else 1 if dx > 0 else 0) if len(branches) > 1 else 0
+        sway = 0 if err else SWAY[(k // 3 + i * 4) % 12]
+        tip_x, tip_y = branch(pen, cx + dx, soil, branch_height(actor), lean, sway, err, tint(actor.kind))
+        top = min(top, tip_y)
+        if not err:
+            n = (k // 2 + i * 3) % 8
+            if n < 5:
+                pen.dot(tip_x + 3 - n % 2, tip_y - n, "#F1DDA0")
+    return cx, top
+
+
+def rain(st, cx, top, k):
+    """出错：盆栽上方一朵下雨的云。"""
+    pen = st.pen
+    y = max(2, top - 13)
+    x = cx - 6 + (1 if (k // 6) % 2 else 0)
+    cloud(pen, x, y, "#ADA9BC", "#C9C5D5")
+    for i in range(4):
+        drop = (k + i * 3) % 7
+        pen.dot(x + 2 + i * 3, y + 7 + drop, "#9DB1C9")
+
+
+# ---------------- 漂流瓶：等你的会话 ----------------
+
+def bottle(pen, x, y, cork):
+    """横躺的漂流瓶 13×5：瓶塞是 agent 的颜色，里面一张纸条。"""
+    glass, edge = "#D5E9E4", "#8EB6B4"
     pen.rect(x + 3, y, 8, 5, edge)
     pen.rect(x + 4, y + 1, 6, 3, glass)
     pen.rect(x, y + 1, 4, 3, edge)
     pen.rect(x + 1, y + 2, 3, 1, glass)
-    pen.rect(x - 2, y + 1, 2, 3, "#C9996B")
+    pen.rect(x - 2, y + 1, 2, 3, cork)
     pen.rect(x + 5, y + 1, 4, 3, "#F8EDD2")
     pen.dot(x + 6, y + 2, "#B99A78")
 
 
-def tide(st, acts, t):
-    pen, k = st.pen, tick(t)
-    x0, y0, x1, y1 = st.safe
-    base = st.floor - 10
-    horizon = round(st.h * .26)
-    shore = base - 24
-    if not st.dark:
-        st.bands(0, horizon, "#F8E6CC", "#F3CDB5", 4)
-        st.bands(horizon, shore + 6, SEA_TOP, SEA_BOTTOM, 6)
-        # 太阳半个落在海平线上
-        pen.rect(82, horizon - 9, 15, 9, "#F8DAAA")
-        pen.rect(84, horizon - 11, 11, 3, "#F8DAAA")
-        pen.rect(86, horizon - 9, 7, 8, "#FBE8C4")
-        for i in range(5):
-            pen.rect(84 + (i * 5 + k // 3) % 12 - 2, horizon + 3 + i * 6, 8 - i, 1, "#F2DDB8")
-        for base_x, y, w in ((8, 10, 16), (56, 4, 14)):
-            x = (base_x + k // 4) % (st.w + 40) - 30
-            pen.rect(x + 3, y + 2, w - 6, 4, "#FCF1E0")
-            pen.rect(x + 6, y, w - 12, 3, "#FCF1E0")
-        # 海面波纹
-        for row, y in enumerate(range(horizon + 5, shore, 7)):
-            shift = (k // 2) * (1 if row % 2 else -1)
-            for x in range(-18, st.w + 18, 22):
-                pen.rect(x + (row * 9 + shift) % 22, y, 5, 1, "#CFE5E1")
-        # 沙滩
-        pen.rect(0, shore + 16, st.w, st.h - shore - 16, SAND)
-        for i in range(26):
-            sx = pseudo(i * 31 + 5) % st.w
-            sy = shore + 20 + pseudo(i * 17 + 9) % max(1, st.h - shore - 20)
-            pen.dot(sx, sy, SAND_DARK)
-        # 海岸线：oga-shoreline 的 8 帧浪花（上沙下水翻成上水下沙，再把素材颜色换成柔和色）
-        frame = foam((k // 2) % 8).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        mapped = Image.new("RGB", frame.size)
-        for yy in range(16):
-            for xx in range(16):
-                px = frame.getpixel((xx, yy))
-                mapped.putpixel((xx, yy), hex_rgb({(255, 0, 255): SEA_BOTTOM, (255, 255, 255): "#F3EEE2"}.get(px, SAND)))
-        for x in range(0, st.w, 16):
-            st.img.paste(mapped, (x, shore))
-    else:
-        for row, y in enumerate(range(horizon + 5, shore, 9)):
-            shift = (k // 2) * (1 if row % 2 else -1)
-            for x in range(-18, st.w + 18, 26):
-                pen.rect(x + (row * 9 + shift) % 26, y, 5, 1, "#78A3B1")
-        for x in range(0, st.w, 2):
-            pen.dot(x, shore + 12 + round(sin(x / 6 + k / 3) * 1.4), "#E8D3AA")
-    n = len(acts)
-    span = min(st.w - 8 if not st.round else x1 - x0, 40 * n)
-    for actor in acts:
-        cx = round((x0 + x1) / 2 - span / 2 + span / n * (actor.index + .5))
-        kk = k + actor.index * 3
-        status = actor.status
-        by = horizon + 14 + (actor.index % 2) * 13
-        bob = (0, 1, 1, 0, 0, -1, -1, 0)[(k // 2 + actor.index * 3) % 8]
-        if status == "RUN":
-            bx = cx - 6 + round(13 * sin(2 * pi * (t / 6 + actor.index * .21)))
-            bottle(pen, bx, by + bob)
-            pen.rect(bx - 2, by + 6 + bob, 14, 1, "#D9ECE8")
-        elif status == "ASK":
-            pen.glow(cx + 14, base - 1, 16 + abs((k // 2) % 6 - 3), "#F6D79B", .55)
-            bottle(pen, cx + 8, base - 4)
-            sparkle(pen, cx + 13, base - 9 - (k // 3) % 2, "#F6CD86", 0)
-        elif status == "DONE":
-            bottle(pen, cx - 5, by + bob)
-            if (k // 3) % 3 == 0:
-                sparkle(pen, cx - 6, by - 3, "#FFF3C8")
-            sparkle(pen, cx + 7, by - 1 - (k // 4) % 3, "#F4D58E", 0)
-        elif status == "ERR":
-            bottle(pen, cx - 2, by + 2 + bob, vertical=True)
-            pen.rect(cx - 4, by + 9 + bob, 9, 1, "#9CB4C4")
-        else:
-            bottle(pen, cx - 5, by + (0 if (k // 6) % 2 else 1))
-        if status == "ASK":
-            pen.glow(cx, base - 8, 15 + abs((k // 2) % 6 - 3), "#F6D79B", .42)
-        stand(pen, actor, cx - 7, base - 15, kk, shadow=None if st.dark else SAND_DARK, cloud_color="#B6B2C4")
-        st.label(actor.label, cx, base + 2, "#8A6F55" if not st.dark else "#D9C2A0", max(14, int(span / n)) - 1)
+def bottle_spots(st, n):
+    """瓶子在浪花带里被推上岸：从盆栽右边一直排到右边，前后错开；第一只离螃蟹最近。"""
+    x0, x1 = st.left + 50, st.right - 12
+    step = (x1 - x0) / max(1, n) if n > 1 else 0
+    return [(round(x0 + step * i), st.shore + 8 + (i % 2) * 5) for i in range(n)]
 
 
-# ---------------- 小楼 ----------------
-
-def tiled(pen, tile_image, box, mask=None):
-    x0, y0, x1, y1 = box
-    layer = Image.new("RGB", (x1 - x0, y1 - y0))
-    for yy in range(0, y1 - y0, 16):
-        for xx in range(0, x1 - x0, 16):
-            layer.paste(tile_image.convert("RGB"), (xx, yy))
-    pen.image.paste(layer, (x0, y0), mask)
-
-
-def town(st, acts, t):
-    pen, k = st.pen, tick(t)
-    x0, y0, x1, y1 = st.safe
-    n = len(acts)
-    cols, rows = grid(n, st.tall)
-    if st.round:
-        hx0, hx1 = 24, st.w - 24
-    elif cols == 3:
-        hx0, hx1 = 6, st.w - 6
-    else:
-        hx0, hx1 = 18, st.w - 18
-    ground = st.floor - 3
-    if not st.dark:
-        st.bands(0, ground, "#F6E3CB", "#F3D2B8", 6)
-        for base_x, y, w in ((70, 8, 16), (6, 16, 12)):
-            x = (base_x + k // 4) % (st.w + 40) - 30
-            pen.rect(x + 3, y + 2, w - 6, 4, "#FCF1E0")
-            pen.rect(x + 6, y, w - 12, 3, "#FCF1E0")
-        pen.rect(0, ground, st.w, st.h - ground, "#B9C98F")
-        grass = tile("town", 0, 0)
-        for x in range(0, st.w, 16):
-            for y in range(ground, st.h, 16):
-                st.img.paste(grass.convert("RGB"), (x, y))
-        pen.rect(0, ground, st.w, 1, "#8EAA73")
-    roof_top = y0 + (12 if not st.round else 0)
-    wall_top = roof_top + (22 if not st.round else 16)
-    wall_bottom = ground
-    # 屋顶：梯形，铺 Kenney Tiny Town 的红瓦
-    roof = Image.new("L", st.img.size, 0)
-    ImageDraw.Draw(roof).polygon([(hx0 - 4, wall_top), (hx1 + 4, wall_top), (hx1 - 14, roof_top), (hx0 + 14, roof_top)], fill=255)
-    if not st.dark:
-        layer = Image.new("RGB", st.img.size)
-        for yy in range(roof_top, wall_top, 16):
-            for xx in range(0, st.w, 16):
-                layer.paste(tile("town", 5, 4).convert("RGB"), (xx, yy))
-        st.img.paste(layer, (0, 0), roof)
-        pen.rect(hx0 - 4, wall_top - 1, hx1 - hx0 + 8, 2, "#B5694F")
-        wall = tile("town", 1, 6).convert("RGB")
-        layer = Image.new("RGB", st.img.size)
-        for yy in range(wall_top, wall_bottom, 16):
-            for xx in range(0, st.w, 16):
-                layer.paste(wall, (xx, yy))
-        mask = Image.new("L", st.img.size, 0)
-        ImageDraw.Draw(mask).rectangle((hx0, wall_top, hx1 - 1, wall_bottom - 1), fill=255)
-        st.img.paste(layer, (0, 0), mask)
-        pen.rect(hx0, wall_bottom - 2, hx1 - hx0, 2, "#8E6A55")
-        # 烟囱和冒烟
-        cxm = hx1 - 24
-        pen.rect(cxm, roof_top - 6, 7, 9, "#A9795F")
-        pen.rect(cxm - 1, roof_top - 7, 9, 2, "#8E6249")
-        for i in range(3):
-            p = (k // 2 + i * 3) % 9
-            pen.rect(cxm + 2 + (p // 3) - 1, roof_top - 10 - p, 3, 2, mix("#FCF1E0", "#F3D2B8", p / 10))
-    else:
-        pen.draw.polygon([(hx0 - 4, wall_top), (hx1 + 4, wall_top), (hx1 - 14, roof_top), (hx0 + 14, roof_top)],
-                         outline=pen.color("#C98B74"))
-        pen.draw.rectangle((hx0, wall_top, hx1 - 1, wall_bottom - 1), outline=pen.color("#B08A74"))
-    # 窗户格子
-    area_h = wall_bottom - wall_top - 6
-    cw, ch = (hx1 - hx0) / cols, area_h / rows
-    for actor, (cx, bottom, width) in zip(acts, cells(n, (hx0, wall_top + 3, hx1, wall_bottom - 3), st.tall)):
-        window(st, actor, cx, bottom - round(ch) + 1, int(cw), int(ch), k)
-    # 两侧的树和花
-    if not st.dark and cols < 3 and not st.round:
-        for tx in (2, st.w - 18):
-            pen.image.paste(tile("town", 4, 0), (tx, ground - 32), tile("town", 4, 0))
-            pen.image.paste(tile("town", 4, 1), (tx, ground - 16), tile("town", 4, 1))
-    if not acts:
-        pass
-
-
-def window(st, actor, cx, top, cw, ch, k):
+def bottles(st, asking, k):
     pen = st.pen
-    kk = k + actor.index * 3
-    small = ch < 34
-    ww, wh = min(cw - 8, 30), min(ch - (8 if small else 14), 28)
-    x, y = cx - ww // 2, top + 3
-    interior = {"RUN": "#F6DC9C", "ASK": "#F4BC72", "DONE": "#F7E4AE", "ERR": "#A9B3C6", "IDLE": "#6F7898"}[actor.status]
-    if actor.status == "ASK":
-        interior = "#F4BC72" if (k // 3) % 2 == 0 else "#F8D08C"
-        pen.glow(cx, y + wh // 2, ww // 2 + 8 + abs((k // 2) % 6 - 3), "#F6D79B", .4)
-    frame = "#8E6A55" if not st.dark else "#C98B74"
-    if st.dark:
-        pen.rect(x - 2, y - 2, ww + 4, wh + 4, "#000000")
-    pen.rect(x - 2, y - 2, ww + 4, wh + 4, frame)
-    if st.dark and actor.status in ("IDLE",):
-        pen.rect(x, y, ww, wh, "#000000")
-    else:
-        pen.rect(x, y, ww, wh, interior if not st.dark else mix(interior, "#000000", .55))
+    spots = bottle_spots(st, len(asking))
+    for i, (actor, (x, y)) in enumerate(zip(asking, spots)):
+        pulse = abs((k // 2 + i * 2) % 6 - 3)
+        pen.glow(x + 5, y + 2, 11 + pulse, GLOW, .55)
+    for i, (actor, (x, y)) in enumerate(zip(asking, spots)):
+        bob = (0, 0, 1, 1, 0, 0, -1, -1)[(k // 2 + i * 3) % 8]
+        roll = (0, 1, 1, 0)[(k // 5 + i) % 4]
+        bottle(pen, x + roll, y + bob, tint(actor.kind))
+        if (k // 3 + i) % 4 == 0:
+            sparkle(pen, x + 11, y - 3, "#FFF3C8", 0)
+    return spots
+
+
+# ---------------- 新土：做完 / 歇着的会话 ----------------
+
+def bed_box(st):
+    x1 = st.right
+    x0 = x1 - 38
+    return x0, st.base - 7, x1, st.base
+
+
+def flower(pen, x, ground, actor, k, i):
+    """做完：土里开一朵花，花心是 agent 的颜色。"""
+    sway = (0, 0, 1, 0, 0, -1)[(k // 4 + i * 2) % 6]
+    pen.rect(x, ground - 8, 1, 8, "#7FA676")
+    pen.rect(x - 2, ground - 4, 2, 1, "#97B88D")
+    pen.rect(x + 1, ground - 6, 2, 1, "#97B88D")
+    fx, fy = x + sway, ground - 11
+    petals = ("#EDAEA6", "#F4D58E", "#C9B8E6", "#A8D1C4")[i % 4]
+    for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-1, -1), (1, -1), (-1, 1), (1, 1)):
+        pen.dot(fx + dx, fy + dy, petals)
+    pen.rect(fx - 1, fy - 1, 3, 3, petals)
+    pen.dot(fx, fy, tint(actor.kind))
+    if (k // 3 + i * 5) % 9 == 0:
+        sparkle(pen, fx + 4, fy - 3, "#FFF3C8", 0)
+
+
+def mound(pen, x, ground, actor):
+    """歇着：一小堆新翻的土，插一根小木签（签头是 agent 的颜色）。"""
+    pen.rect(x - 3, ground - 2, 7, 2, SOIL_LIGHT)
+    pen.rect(x - 2, ground - 3, 5, 1, SOIL_LIGHT)
+    pen.dot(x - 1, ground - 3, lift(SOIL_LIGHT, .2))
+    pen.rect(x + 3, ground - 7, 1, 5, "#C9A882")
+    pen.rect(x + 2, ground - 8, 3, 2, tint(actor.kind))
+
+
+def soil_bed(st, resting, k):
+    pen = st.pen
+    x0, y0, x1, y1 = bed_box(st)
     if not st.dark:
-        pen.rect(x, y + wh - 1, ww, 1, shade(interior, .12))
-    pen.rect(x - 3, y + wh + 2, ww + 6, 2, "#B58A6F" if not st.dark else "#C98B74")
-    # 里面的角色
-    ax = cx - 7
-    ay = y + wh - 15
-    p = pose(actor, kk)
-    draw_agent(pen, actor.kind, ax, ay, **p)
-    # 提示（缩进窗内的小版本）
-    ox = ax
-    if actor.status == "ASK":
-        sign(pen, ox + 11, max(y + 1, ay - 6 - ((k // 3) % 2)), "#E3B567")
-    elif actor.status == "ERR":
-        cloud(pen, cx - 6, y + 1, "#B7B3C6", "#D2CEDD")
-    elif actor.status == "IDLE":
-        zzz(pen, cx + 5, y + wh // 2, kk)
-    elif actor.status == "DONE":
-        for i, (dx, dy) in enumerate(((-ww // 2 + 3, 4), (ww // 2 - 4, 6), (0, 3))):
-            if (kk // 3 + i) % 3:
-                sparkle(pen, cx + dx, y + dy, ("#EFA9A0", "#A8D1C4", "#F4B97A")[i], 0)
-        # 窗台花
-        pen.rect(x - 1, y + wh - 1, ww + 2, 1, "#9CBF8F")
-        for i in range(3):
-            pen.dot(x + 3 + i * (ww // 3), y + wh - 3 - (i % 2), ("#EDAEA6", "#F4D58E", "#EDAEA6")[i])
-    elif actor.status == "RUN":
-        if actor.session.tool in ("Think", ""):
-            thought(pen, cx - 5, max(y + 1, ay - 12), kk)
-    if not small:
-        st.label(actor.label, cx, y + wh + 4, "#F8ECD8" if not st.dark else "#E2C9AE", max(14, cw) - 1)
+        pen.rect(x0 + 1, y1 + 1, x1 - x0 - 1, 1, mix(SAND, "#7D5B45", .3))
+    pen.rect(x0, y0, x1 - x0, y1 - y0, SOIL)
+    pen.rect(x0, y0, x1 - x0, 1, SOIL_LIGHT)
+    for i in range(10):
+        pen.dot(x0 + 2 + pseudo(i * 13 + 3) % (x1 - x0 - 4), y0 + 2 + pseudo(i * 7 + 1) % (y1 - y0 - 3), SOIL_DARK)
+    pen.rect(x0 - 1, y1 - 3, x1 - x0 + 2, 3, "#B88A63")
+    pen.rect(x0 - 1, y1 - 3, x1 - x0 + 2, 1, "#D3A77D")
+    n = len(resting)
+    slots = [round(x0 + (x1 - x0) * (i + .5) / max(1, n)) for i in range(n)]
+    for i, (actor, x) in enumerate(zip(resting, slots)):
+        if actor.status == "DONE":
+            flower(pen, x, y1 - 3, actor, k, i)
+        else:
+            mound(pen, x, y1 - 3, actor)
+    return slots
 
 
-SCENE_FUNCS = {"garden": garden, "stars": stars, "tide": tide, "town": town}
+# ---------------- 小螃蟹 ----------------
+
+def crab(st, status, k, t, pot_cx, spots, slots):
+    pen = st.pen
+    y = st.base - 15
+    shadow = None if st.dark else SAND_DARK
+    arms = dict(left="low", right="low")
+    if status == "ASK":
+        x = max(pot_cx + 12, spots[0][0] - 22)
+        draw_agent(pen, "claude", x, y, eyes="wide", left="down", right="up", shadow=shadow, tick=k)
+        sign(pen, x + 11, y - 6 - ((k // 3) % 2), "#E3B567")
+        return
+    if status == "ERR":
+        x = pot_cx + 13
+        draw_agent(pen, "claude", x, y, eyes="dizzy", tint=("#8E8A94", .25), shadow=shadow, tick=k, **arms)
+        return
+    if status == "RUN":
+        x0, x1 = pot_cx + 13, bed_box(st)[0] - 17
+        phase = 2 * pi * t / 7
+        x = round((x0 + x1) / 2 + (x1 - x0) / 2 * sin(phase))
+        beat = (k // 2) % 2
+        draw_agent(pen, "claude", x, y, eyes="look_r" if cos(phase) > 0 else "look_l",
+                   left="mid" if beat else "low", right="low" if beat else "mid",
+                   dy=-1 if k % 4 == 0 else 0, shadow=shadow, tick=k)
+        return
+    if status == "DONE":
+        x = bed_box(st)[0] - 16
+        cycle = k % 28
+        dy = (0, -2, -4, -5, -5, -4, -2, 0)[cycle] if cycle < 8 else 0
+        up = "up" if cycle < 8 else "down"
+        draw_agent(pen, "claude", x, y, eyes="happy", left=up, right=up, dy=dy, shadow=shadow, tick=k)
+        return
+    x = round((pot_cx + 12 + bed_box(st)[0] - 16) / 2)
+    draw_agent(pen, "claude", x, y, eyes="sleep", squash=1, shadow=shadow, tick=k, **arms)
+    zzz(pen, x + 12, y + 2, k)
+
+
+def shore(st, acts, t):
+    k = tick(t)
+    backdrop(st, k)
+    branches, asking, resting = groups(acts)
+    pot_cx, top = potted(st, branches, k)
+    if any(a.status == "ERR" for a in branches):
+        rain(st, pot_cx, top, k)
+    spots = bottles(st, asking, k) if asking else []
+    slots = soil_bed(st, resting, k)
+    crab(st, focus(acts), k, t, pot_cx, spots, slots)
+
+
+SCENE_FUNCS = {"shore": shore}
 
 
 # ---------------- 说明条 ----------------
@@ -640,12 +413,17 @@ def banner_lines(state, acts):
         name = NAMES[who.kind]
         what = brief_request(pending.command, pending.tool) if pending and who.session.id == pending.session_id else ""
         text = f"{name} {what}" if what else f"{name} 等你确认"
-        return (f"{text} · 去电脑上看", text, "#E3B567")
+        more = f" 等 {len(asking)} 个" if len(asking) > 1 else ""
+        return (f"{text}{more} · 去电脑上看", text, "#E3B567")
     for status, word, color in (("ERR", "出错了", "#D49A90"), ("DONE", "完成了", "#9FC3A8")):
         who = next((a for a in acts if a.status == status), None)
         if who:
             text = f"{NAMES[who.kind]} {word}"
             return (f"{text} · 去电脑上看" if status == "ERR" else text, text, color)
+    working = sum(a.status == "RUN" for a in acts)
+    if working:
+        text = f"{working} 个在干活"
+        return (text, text, "#9FC3A8")
     return None
 
 
@@ -669,89 +447,142 @@ def draw_banner(canvas, state, acts, floor_real, dark):
 # ---------------- 入口 ----------------
 
 def draw(canvas, state, variant, t, scene):
-    """在 canvas 上画场景。彩屏：逻辑图 2× 放大 + 原生文字；1 位屏：原生像素。"""
+    """彩屏：逻辑图 2× 放大；1 位屏：原生像素线稿。"""
     if variant["pixel_color"]:
         return draw_mono(canvas, state, variant, t)
     holo = variant["mirror"]
     st = Stage(variant, holo)
-    acts = actors(state, st.limit) or [SLEEPER]
+    acts = actors(state)
     SCENE_FUNCS[scene](st, acts, t)
     canvas.image.paste(st.img.resize((st.w * 2, st.h * 2), NEAREST), (0, 0))
-    for text, box, color in st.texts:
-        if text:
-            canvas.text(text, box, color if not holo else R.brighter(color), 11, center=True)
-    draw_banner(canvas, state, [a for a in acts if a is not SLEEPER], st.floor * 2, holo)
+    draw_banner(canvas, state, acts, st.floor * 2, holo)
 
 
-# ---------------- 1 位屏 ----------------
+# ---------------- 1 位屏：同一幅画的线稿 ----------------
 
-def mono_plant(pen, x, ground, actor, k):
-    """1 位屏的盆栽：小花盆 + 茎和叶；完成时换成 Kenney 1-bit 的整棵树。"""
-    status = actor.status
-    if status == "DONE":
-        pen.image.paste(255, (x - 1, ground - 16), tile_mask(2, 1).point(lambda v: 255 if v > 100 else 0))
-        return
-    pen.rect(x + 1, ground - 4, 10, 1, 255)
-    pen.rect(x + 2, ground - 3, 8, 3, 255)
-    pen.rect(x + 3, ground - 2, 6, 1, "off")
-    height = {"RUN": 5 + min(6, int(actor.session.elapsed or 0) // 15), "ASK": 9, "ERR": 7, "IDLE": 2}[status]
-    sx = x + 6
-    top = ground - 5 - height
-    pen.rect(sx, top, 1, height, 255)
-    for i, y in enumerate(range(top + 3, ground - 6, 3)):
-        side = -1 if i % 2 else 1
-        pen.dot(sx + side, y, 255)
-        pen.dot(sx + side * 2, y - 1, 255)
-    sway = SWAY[(k // 3) % 12]
-    if status == "ERR":
-        for dx, dy in ((1, 0), (2, 1), (3, 2), (3, 3)):
-            pen.dot(sx + dx, top + dy, 255)
-    else:
-        pen.rect(sx - 1 + sway, top - 1, 3, 1, 255)
-        pen.dot(sx + sway, top - 2, 255)
-        if status == "RUN" and (k // 2) % 4 == 0:
-            pen.dot(sx + 3, top - 3, 255)
+def mono_branches(pen, cx, ground, branches, k):
+    """1 位屏的盆栽：一个小盆，每个干活的会话一根茎。"""
+    pen.rect(cx - 6, ground - 5, 13, 1, 255)
+    pen.rect(cx - 5, ground - 4, 11, 4, 255)
+    pen.rect(cx - 4, ground - 3, 9, 2, "off")
+    soil = ground - 6
+    if not branches:
+        pen.rect(cx, soil - 2, 1, 2, 255)
+        pen.dot(cx - 1, soil - 3, 255)
+        pen.dot(cx + 1, soil - 3, 255)
+        return soil - 3
+    top = soil
+    offsets = {1: (0,), 2: (-2, 2), 3: (-3, 0, 3), 4: (-4, -1, 2, 4)}[len(branches)]
+    for i, (actor, dx) in enumerate(zip(branches, offsets)):
+        height = 7 if actor.status == "ERR" else min(16, 5 + int(actor.session.elapsed or 0) // 12)
+        sx, tip = cx + dx, soil - height
+        lean = 0 if actor.status == "ERR" else SWAY[(k // 3 + i * 4) % 12]
+        pen.rect(sx, tip + 2, 1, height - 2, 255)
+        pen.dot(sx + lean, tip + 1, 255)
+        for j, y in enumerate(range(tip + 4, soil - 1, 3)):
+            side = -1 if (j + i) % 2 else 1
+            pen.dot(sx + side, y, 255)
+        if actor.status == "ERR":
+            for ddx, ddy in ((1, 1), (2, 2), (2, 3)):
+                pen.dot(sx + ddx, tip + ddy, 255)
+        else:
+            pen.rect(sx - 1 + lean, tip, 3, 1, 255)
+            if (k // 2 + i) % 4 == 0:
+                pen.dot(sx + 2, tip - 2, 255)
+        top = min(top, tip)
+    return top
+
+
+def mono_bottle(pen, x, y):
+    pen.rect(x + 2, y, 5, 3, 255)
+    pen.rect(x + 3, y + 1, 3, 1, "off")
+    pen.rect(x, y + 1, 2, 1, 255)
+
+
+def mono_bed(pen, x0, x1, ground, resting, k):
+    pen.rect(x0, ground - 1, x1 - x0, 1, 255)
+    for x in range(x0 + 1, x1 - 1, 2):
+        pen.dot(x, ground - 2 - (x // 2) % 2, 255)
+    n = len(resting)
+    for i, actor in enumerate(resting):
+        x = round(x0 + (x1 - x0) * (i + .5) / max(1, n))
+        if actor.status == "DONE":
+            pen.rect(x, ground - 7, 1, 5, 255)
+            fy = ground - 9 - (1 if (k // 4 + i) % 6 == 0 else 0)
+            for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
+                pen.dot(x + dx, fy + dy, 255)
+        else:
+            pen.rect(x - 2, ground - 3, 5, 1, 255)
+            pen.rect(x - 1, ground - 4, 3, 1, 255)
 
 
 def draw_mono(canvas, state, variant, t):
-    """OLED / 透明玻璃 / Nano：黑底（不发光），角色是亮色剪影，眼睛是熄灭的孔。"""
+    """OLED / 透明玻璃 / Nano：黑底（不发光），同一幅画的亮线稿。"""
     img, k = canvas.image, tick(t)
     pen = Pen(img)
     nano = variant["layout"] == "nano"
-    acts = actors(state, 1 if nano else 4)
-    if nano:
-        acts = sorted(actors(state, 6), key=lambda a: R.PRIORITY[a.status])[:1] + []
-        everyone = actors(state, 6)
-    else:
-        everyone = acts
-    if not acts:
-        acts = [SLEEPER]
     w, h = img.size
+    acts = actors(state)
+    branches, asking, resting = groups(acts)
+    if nano:
+        branches, asking, resting = branches[:3], asking[:2], resting[:3]
     ground = 35 if nano else 46
-    # 天上：一小朵漂移的云（1 位线条）
-    cx0 = (k // 3) % (w + 20) - 10
-    cy0 = 3 if nano else 6
+    # 海：两行慢慢错动的浪线
+    for row, y in enumerate((ground - 18, ground - 12) if not nano else (ground - 15,)):
+        shift = (k // 3) * (1 if row % 2 else -1)
+        for x in range(-12, w + 12, 12):
+            xx = x + (shift + row * 5) % 12
+            pen.rect(xx, y, 3, 1, 255)
+            pen.dot(xx + 3, y - 1, 255)
     if not nano:
-        pen.rect(cx0 + 2, cy0, 7, 1, 255)
-        pen.rect(cx0, cy0 + 1, 11, 1, 255)
-        pen.rect(cx0 + 3, cy0 - 1, 4, 1, 255)
-        pen.draw.ellipse((w - 18, 3, w - 9, 12), outline=255)
-    cell = w // max(1, 1 if nano else len(acts))
-    for i, actor in enumerate(acts):
-        kk = k + i * 3
-        left = 3 if nano else cell * i + (cell - 32) // 2 + 1
-        y = ground - 16
-        p = pose(actor, kk)
-        draw_agent(pen, actor.kind, left, y, **p)
-        overlay(pen, actor, left, y + p.get("dy", 0) if actor.status == "DONE" else y, kk)
-        mono_plant(pen, left + 18, ground, actor, kk)
-        if not nano:
-            canvas.ascii(R.agent(actor.session)[0], (left + 3, 50, left + 20, 58))
-            canvas.pixels(R.ICONS[actor.status], left + 17, 50) if (actor.status != "ASK" or (k // 3) % 2 == 0) else None
+        pen.draw.ellipse((w - 16, 2, w - 8, 10), outline=255)
+    pot_cx = 7 if nano else 10
+    top = mono_branches(pen, pot_cx, ground, branches, k)
+    if any(a.status == "ERR" for a in branches):
+        cy = max(0, top - 9)
+        cloud(pen, pot_cx - 6, cy, 255, 255)
+        for i in range(3):
+            pen.dot(pot_cx - 3 + i * 3, cy + 7 + (k + i * 2) % 4, 255)
+    bed0, bed1 = (w - 20, w - 1) if nano else (w - 34, w - 3)
+    spots = []
+    for i, actor in enumerate(asking):
+        x = (34 if nano else 46) + i * (9 if nano else 12)
+        y = ground - 8 + (i % 2) * 2 + (1 if (k // 3 + i) % 4 < 2 else 0)
+        if (k // 3 + i) % 6 != 5:
+            mono_bottle(pen, x, y)
+        spots.append(x)
+    mono_bed(pen, bed0, bed1, ground, resting, k)
+    status = focus(acts)
+    y = ground - 16
+    if status == "ASK":
+        x = max(pot_cx + 8, spots[0] - 15)
+    elif status == "ERR":
+        x = pot_cx + 8
+    elif status == "RUN":
+        span0, span1 = pot_cx + 8, bed0 - 16
+        x = round((span0 + span1) / 2 + (span1 - span0) / 2 * sin(2 * pi * t / 7))
+    elif status == "DONE":
+        x = bed0 - 16
+    else:
+        x = round((pot_cx + 8 + bed0 - 16) / 2)
+    eyes = {"ASK": "wide", "ERR": "dizzy", "RUN": "open", "DONE": "happy"}.get(status, "sleep")
+    hop = (0, -2, -3, -2)[(k // 2) % 4] if status == "DONE" and k % 28 < 8 else 0
+    arms = ("down", "up") if status == "ASK" else ("up", "up") if hop else ("low", "low")
+    draw_agent(pen, "claude", x, y, eyes=eyes, left=arms[0], right=arms[1], dy=hop, squash=status == "IDLE")
+    if status == "ASK" and not nano:
+        sign(pen, x + 11, y - 6 - ((k // 3) % 2))
+    elif status == "IDLE":
+        zzz(pen, x + 11, y + 2, k)
     pen.rect(0, ground, w, 1, 255)
     if nano:
-        for j, other in enumerate(everyone[:8]):
-            x = 3 + j * 5
-            if other.status == "ASK" and (k // 3) % 2:
-                continue
-            pen.rect(x, 3, 3, 3, 255) if other.status in ("RUN", "ASK", "ERR") else pen.rect(x + 1, 4, 1, 1, 255)
+        return
+    # 最下面一行：每种状态一个小图标 + 个数
+    counts = [(s, sum(a.status == s for a in acts)) for s in ("ASK", "ERR", "RUN", "DONE", "IDLE")]
+    x = 2
+    for s, n in counts:
+        if not n:
+            continue
+        if s != "ASK" or (k // 3) % 2 == 0:
+            canvas.pixels(R.ICONS[s], x, 51)
+        canvas.ascii(str(n), (x + 7, 50, x + 14, 58))
+        x += 20

@@ -32,15 +32,15 @@ class SceneTests(unittest.TestCase):
     def test_deterministic_and_animated(self):
         for key in ("square", "mono", "nano", "holo"):
             variant = VARIANTS[key]
-            a = cue_render.render(SCENARIOS["mixed"], variant, 1.25, scene="garden").tobytes()
-            b = cue_render.render(SCENARIOS["mixed"], variant, 1.25, scene="garden").tobytes()
+            a = cue_render.render(SCENARIOS["mixed"], variant, 1.25, scene=cue_scenes.DEFAULT_SCENE).tobytes()
+            b = cue_render.render(SCENARIOS["mixed"], variant, 1.25, scene=cue_scenes.DEFAULT_SCENE).tobytes()
             self.assertEqual(a, b)
-            c = cue_render.render(SCENARIOS["mixed"], variant, 1.5, scene="garden").tobytes()
+            c = cue_render.render(SCENARIOS["mixed"], variant, 1.5, scene=cue_scenes.DEFAULT_SCENE).tobytes()
             self.assertNotEqual(a, c)
 
     def test_color_screens_are_not_black(self):
         for key in ("square", "plus", "round"):
-            frame = cue_render.render(SCENARIOS["mixed"], VARIANTS[key], 0, scene="stars").convert("L")
+            frame = cue_render.render(SCENARIOS["mixed"], VARIANTS[key], 0, scene=cue_scenes.DEFAULT_SCENE).convert("L")
             self.assertGreater(frame.getpixel((120, 5)), 20)
 
     def test_scenes_never_show_raw_commands(self):

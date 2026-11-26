@@ -194,7 +194,7 @@ footer { font-size: 13px; color: var(--muted); }
   <header class="top">
     <div>
       <h1>Cue Mini 样机</h1>
-      <p class="lede">桌上的小摆件：你开着的几个 Agent 住在同一幅小画里，干活的长叶子，等你的举牌子，做完的开花。7 块不同像素、不同造型的小屏，跑的是同一套画面。</p>
+      <p class="lede">桌上的小摆件：你开着的所有 Agent 合成一幅海边小画。盆栽里每一枝是一个正在干活的 Agent，冲上岸的漂流瓶是在等你的，新翻的土里开花的是做完的、埋着种子的是歇着的；一只小螃蟹跑去最要紧的地方。7 块不同像素、不同造型的小屏，跑的是同一幅画。</p>
     </div>
     <p class="meta">数据 2026-11-26<br>价格是淘宝搜索结果价，标“估”的是估计价</p>
   </header>
@@ -263,6 +263,84 @@ footer { font-size: 13px; color: var(--muted); }
     <details class="fold"><summary>动手时要用的命令（平时不用看）</summary><div class="cmds" id="cmds"></div></details>
   </section>
 
+  <section class="notes" aria-labelledby="wire-title" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="wire-title">从面包板到成品：线怎么收进壳里</h2>
+    <p class="muted">现在面包板上插的杜邦线，插头又高又长，塞不进几厘米的壳。“焊接”指的是把杜邦线换掉：屏和主控之间直接焊上剪短的细线（或者干脆不要线）。爆炸图里没画线，是因为线很短、贴着板子走。下面是四种收法，从现在能做到量产依次排开：</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>做法</th><th>怎么做</th><th>要焊吗</th><th>适合</th></tr></thead>
+      <tbody>
+        <tr><td>① 短线直焊</td><td>4–8 根 3–4 cm 的硅胶细线（30 AWG），一头焊屏的焊盘、一头焊主控的焊盘，线折叠后塞进壳。现在 7 款外壳都按这个留了空间。</td><td>要，8–16 个焊点</td><td>现在、自己做、卖给朋友</td></tr>
+        <tr><td>② 排针对插</td><td>两块板各焊一排排针，用短母座对插，坏了能拆下来换。</td><td>要，但只焊排针</td><td>想反复拆装调试时；壳要厚 3–5 mm</td></tr>
+        <tr><td>③ 自己画一块小转接板</td><td>画一块指甲盖大的 PCB，屏的排线插在上面的 FPC 座上，主控板贴在背面。嘉立创打样，一次 5–10 片。</td><td>主控焊一次，屏免焊</td><td>做 20–100 台；每台装配能省一半时间</td></tr>
+        <tr><td>④ 用屏和芯片一体的板</td><td>买现成“ESP32 + 屏”一体板（Nano 用的就是这种），插线就能用，外壳只需包住它。</td><td>不用</td><td>最省事；但屏的尺寸和形状只能从现成型号里挑</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:13px">建议：先用 ① 做出前几台；要卖到几十台以上，再在 ③ 和 ④ 里选。④ 的具体型号和价格还没查。</p>
+  </section>
+
+  <section class="notes" aria-labelledby="link-title" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="link-title">和电脑怎么连：几种可能</h2>
+    <p class="muted">屏要一直亮着，所以不管用哪种连法，都得有一根线供电；区别只在“数据走不走这根线”。这里列可能性，不替你定。</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>连法</th><th>用起来</th><th>好处</th><th>代价</th></tr></thead>
+      <tbody>
+        <tr><td>USB-C 线（现在的做法）</td><td>一根线插电脑，供电和数据都走它</td><td>最简单；插上就亮，不用配对、不用配网</td><td>摆件只能放在电脑旁边，线长就是活动范围</td></tr>
+        <tr><td>蓝牙（BLE）</td><td>插任意充电头供电，和电脑配对一次</td><td>摆件可以放在桌上任何地方</td><td>电脑端要常驻一个程序管蓝牙；加电池的话，常亮屏约 40 mA，500 mAh 只够 12 小时左右，所以还是得插电</td></tr>
+        <tr><td>Wi-Fi</td><td>插任意充电头，第一次在网页里填 Wi-Fi 密码</td><td>可以离电脑很远（另一个房间）；顺便能做无线升级</td><td>多一步配网；公司网络可能连不上；电脑和摆件要在同一个网里</td></tr>
+        <tr><td>磁吸接口</td><td>线头吸在底部，拿起来就断开</td><td>手感好，像手表充电</td><td>淘宝磁吸头常见 6–30 元；很多便宜款只有充电针、不过数据，要买样品实测</td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:13px">ESP32-C3 广播/连接蓝牙时平均约 35–42 mA（<a href="https://robdobson.com/2023/11/investigating-esp32-c3-power-management" target="_blank" rel="noopener">实测</a>）；12 小时是按 40 mA 估的，屏幕本身的耗电还没实测。</p>
+  </section>
+
+  <section class="notes" aria-labelledby="ota-title" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="ota-title">要不要装驱动，软件怎么升级</h2>
+    <dl class="spec">
+      <dt>摆件本身</dt><dd>不用装驱动。我们用的 ESP32-C3 / S3 是芯片自带 USB 的板子，电脑把它当成标准串口：Windows 10 / 11 联网时自动装好，macOS、Linux 不用装（<a href="https://docs.espressif.com/projects/esp-iot-solution/en/latest/usb/usb_overview/usb_serial_jtag.html" target="_blank" rel="noopener">Espressif 文档</a>）。要避开的是带 CH340 / CP2102 转串口芯片的板子，那种在 Mac 上要手动装驱动、还要在系统设置里点允许（<a href="https://learn.adafruit.com/how-to-install-drivers-for-wch-usb-to-serial-chips-ch9102f-ch9102/mac-driver-installation" target="_blank" rel="noopener">步骤</a>）。</dd>
+      <dt>电脑上的小程序</dt><dd>需要装一个。它读各个 Agent 的状态、把画面画好发给摆件。你说的“驱动”其实是它：装一次，开机自启，托盘里一个图标。</dd>
+      <dt>画面和动画更新</dt><dd>画面是电脑上的小程序画的，摆件只负责显示。所以换新画面、改动画、支持新的 Agent，都只是小程序自动更新，摆件里的固件不用动。</dd>
+      <dt>固件升级（少见）</dt><dd>三种做法：<br>
+        ① 小程序发现新固件，经 USB 线直接写进去，用户只点一下“更新”。<br>
+        ② 一个网页刷机页：用 Chrome / Edge 打开，点“连接”就刷，不用装任何东西（<a href="https://github.com/espressif/esptool-js" target="_blank" rel="noopener">esptool-js</a>、<a href="https://esphome.github.io/esp-web-tools/" target="_blank" rel="noopener">ESP Web Tools</a>）；Safari 和 iPhone 不行。<br>
+        ③ Wi-Fi 无线升级：固件分两份，新的写进备用区、校验通过才切换，起不来会自动退回旧版（<a href="https://docs.espressif.com/projects/esp-idf/en/stable/esp32c3/api-reference/system/ota.html" target="_blank" rel="noopener">ESP-IDF OTA</a>）。只有走 Wi-Fi 连法时才需要。</dd>
+      <dt>建议</dt><dd>第一版：USB 线 + 电脑小程序（自带 ① 和自动更新），再放一个 ② 的网页当救急入口。Wi-Fi 升级等做了 Wi-Fi 连法再加。</dd>
+    </dl>
+    <p class="muted" style="font-size:13px">还没实测：断网的 Windows 11 能不能直接认出串口。</p>
+  </section>
+
+  <section class="notes" aria-labelledby="price-title" style="display:flex;flex-direction:column;gap:12px">
+    <h2 id="price-title">成本和定价（不找工厂，每台自己手搓）</h2>
+    <p class="muted">零件价是 2026-11-26 淘宝挂牌价的中间值；快递、包装、杂件、人工时间是估算。平台费按淘宝个人店 0.6%（<a href="https://www.donews.com/article/detail/8502/100187.html" target="_blank" rel="noopener">来源</a>；闲鱼鱼小铺 2026-04 起是 1.6%，每台多 1–3 元）。外壳用自己的打印机，PLA 约 0.065 元/克。</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th></th><th class="num">入门<br><span class="muted">Nano / Mono</span></th><th class="num">中档<br><span class="muted">Square / Plus</span></th><th class="num">圆屏<br><span class="muted">Round</span></th><th class="num">透明屏<br><span class="muted">Glass</span></th></tr></thead>
+      <tbody>
+        <tr><td>主控 + 屏</td><td class="num">13.5</td><td class="num">20</td><td class="num">19.8</td><td class="num">57</td></tr>
+        <tr><td>外壳耗材、线、螺丝、包装</td><td class="num">8.4</td><td class="num">10.5</td><td class="num">10.5</td><td class="num">20.8</td></tr>
+        <tr><td>快递 + 平台费</td><td class="num">5.5</td><td class="num">6.9</td><td class="num">7</td><td class="num">7.8</td></tr>
+        <tr><td><b>每台成本（不算人工）</b></td><td class="num"><b>27</b></td><td class="num"><b>37</b></td><td class="num"><b>37</b></td><td class="num"><b>86</b></td></tr>
+        <tr><td>建议售价</td><td class="num">79</td><td class="num">149</td><td class="num">169</td><td class="num">299</td></tr>
+        <tr><td><b>每单赚（不算人工）</b></td><td class="num"><b>52（65%）</b></td><td class="num"><b>112（75%）</b></td><td class="num"><b>132（78%）</b></td><td class="num"><b>213（71%）</b></td></tr>
+        <tr><td>每台手工时间（估）</td><td class="num">40 分钟</td><td class="num">45 分钟</td><td class="num">45 分钟</td><td class="num">60 分钟</td></tr>
+        <tr><td><b>每单赚（人工按 50 元/小时扣掉）</b></td><td class="num"><b>18</b></td><td class="num"><b>74</b></td><td class="num"><b>94</b></td><td class="num"><b>163</b></td></tr>
+      </tbody>
+    </table></div>
+    <p class="muted" style="font-size:13px">单位：元。手工时间 = 上下料 5–10 分钟 + 焊接装配刷机检查 25–45 分钟 + 打包 10 分钟；打印 1–3 小时不用人守，没算进去。没算：打印机折旧、客服售后、推广费。Holo 的棱镜价格还没查到，暂不列。</p>
+    <p>读法：入门款扣掉人工每台只剩 18 元左右，基本是在卖时间；中档以上每单 70–160 元才值得做。透明屏一块就要 25–50 元，最好先收预订再买料。</p>
+    <details class="fold"><summary>价格是怎么定的：同类产品卖多少</summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th>产品</th><th>价格</th><th>类型</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://geekmagic.com/products/geekmagic-ultra-4" target="_blank" rel="noopener">GeekMagic SmallTV Ultra</a>（1.54" 彩屏小电视）</td><td>20.78 美元</td><td>工厂</td></tr>
+          <tr><td><a href="https://www.ulanzi.com/products/ulanzi-pixel-smart-clock-2882" target="_blank" rel="noopener">Ulanzi TC001</a> 像素时钟</td><td>45.99 美元（亚马逊 41.99）</td><td>工厂</td></tr>
+          <tr><td><a href="https://divoom.com" target="_blank" rel="noopener">Divoom</a> Ditoo-Pro / Pixoo-64 II</td><td>黑五 4,300 / 7,400 菲律宾比索（美元价没抓到）</td><td>工厂</td></tr>
+          <tr><td><a href="https://www.etsy.com/market/robot_desk_pet" target="_blank" rel="noopener">Etsy 手作桌面机器人宠物</a>（ESP32 + OLED + 3D 打印）</td><td>154–234 巴西雷亚尔</td><td>手作</td></tr>
+          <tr><td><a href="https://github.com/HermannBjorgvin/Clawdmeter" target="_blank" rel="noopener">Clawdmeter</a>（Claude Code 用量小屏）</td><td>开源免费，自己买板</td><td>DIY</td></tr>
+        </tbody>
+      </table></div>
+      <p class="muted" style="font-size:13px">工厂做的“会亮的小屏”在 20–46 美元（约 150–330 元）。卖情绪价值的手作款可以比 GeekMagic 贵，但不宜高出 Ulanzi / Divoom 太多，所以上面定在 79–299 元。这一步是推论，不是数据。还没找到：小红书 / 淘宝上同类 Claude 主题摆件的成交价、Tindie 价、0.42" OLED / 1.3" IPS / 棱镜单价、实际快递报价。完整调研记录：research/history/2026-11-26-pricing-ota.md。</p>
+    </details>
+  </section>
+
   <div class="checks">
     <section>
       <h3>已经验证</h3>
@@ -305,8 +383,39 @@ footer { font-size: 13px; color: var(--muted); }
     holo: "画面浮在透明立方体里，最惊艳也最难做",
     round: "仪表盘造型，一眼看状态色环",
   };
-  // 画面风格：frames/<型号>/<风格>/ 下是该风格的全部画面。1 位屏（nano / mono / glass）只做了盆栽和列表。
-  const LOOKS = [["garden", "盆栽"], ["stars", "星图"], ["tide", "潮汐"], ["town", "小楼"], ["panel", "列表"]];
+  // 难在哪：一句话版（对比表）+ 分步骤（详情）。“焊点”= 一根线两头各焊一次。
+  const HARD = {
+    nano: { short: "不用焊，难在外壳要按实物改", steps: [
+      ["接线", "没有。屏和芯片在同一块板上，插上 USB 就能用。"],
+      ["外壳", "各家一体板的孔位、USB 口位置差 0.5–1 mm，第一台要量完再改一次模型、多打一次。"],
+      ["画面", "只有 72×40 像素，画里只能放一只螃蟹 + 最要紧的一件事。"]] },
+    mono: { short: "焊 4 根线（8 个焊点）", steps: [
+      ["焊接", "屏和主控之间 4 根线（电源、地、2 根数据线），每根两头各焊一次，共 8 个焊点，焊盘间距 2.54 mm，新手 10 分钟。"],
+      ["容易买错", "SH1106 和 SSD1306 长得一样，驱动不同；有的模块 VCC/GND 顺序反着印。"],
+      ["装壳", "线要剪短、贴着板子走，不然后盖盖不上。"]] },
+    glass: { short: "焊 7 根线 + 玻璃易碎", steps: [
+      ["焊接", "7 根线，14 个焊点（SPI 要多 3 根控制线）。"],
+      ["玻璃", "透明屏只有 1.2 mm 厚，排线（FPC）不能折，装壳时先把玻璃卡进槽再盖后盖；碰碎一块就是 25–50 元。"],
+      ["调参", "要确认分辨率是 128×64，不是 128×56。"]] },
+    square: { short: "焊 8 根线 + 上板调一次参数", steps: [
+      ["焊接", "8 根线，16 个焊点。"],
+      ["调参", "彩屏常见颜色反了、画面偏几个像素，要在固件里改一两个参数（README 有对照表），第一台约 20 分钟。"]] },
+    plus: { short: "同 Square，外壳打印最久", steps: [
+      ["焊接", "8 根线，16 个焊点。"],
+      ["调参", "和 Square 一样要上板调一次颜色和偏移。"],
+      ["打印", "七款里个头最大，打印时间最长。"]] },
+    holo: { short: "棱镜对位：偏 1 mm 画面就斜、有重影", steps: [
+      ["焊接", "7 根线，14 个焊点（这块屏没有 CS 脚，要用 SPI 模式 3）。"],
+      ["对位", "屏要正对 25.4 mm 分光棱镜，偏 1 mm 画面就歪、出现重影；外壳卡槽要一次打准。"],
+      ["挑料", "淘宝棱镜质量差别大，有气泡、镀膜不匀的要挑掉；屏幕保护膜要撕。"],
+      ["步骤", "装配步骤七款里最多，约 30 分钟。"]] },
+    round: { short: "焊 8 根线，圆模块定位", steps: [
+      ["焊接", "8 根线，16 个焊点。"],
+      ["定位", "有的圆屏是方形 PCB、有的是圆形，外壳卡槽要按你买到的那种改。"],
+      ["画面", "四角会被圆形裁掉，画已经按圆形排过。"]] },
+  };
+  // 画面风格：frames/<型号>/<风格>/ 下是该风格的全部画面。
+  const LOOKS = [["shore", "一幅画"], ["panel", "列表"]];
   const SHAPE = { glass: "glass", holo: "holo", round: "round" };
   const DEFAULT_MM = 96 / 25.4;
   const $ = (selector) => document.querySelector(selector);
@@ -317,7 +426,7 @@ footer { font-size: 13px; color: var(--muted); }
   const state = {
     mode: "real",
     scene: "demo",
-    look: LOOKS.some(([key]) => key === store.get("cue-mini-look")) ? store.get("cue-mini-look") : "garden",
+    look: LOOKS.some(([key]) => key === store.get("cue-mini-look")) ? store.get("cue-mini-look") : "shore",
     shot: store.get("cue-mini-shot") || "hero",
     selected: ORDER.includes(store.get("cue-mini-selected")) ? store.get("cue-mini-selected") : "plus",
     pxmm: Number(store.get("cue-mini-pxmm")) || DEFAULT_MM,
@@ -327,8 +436,8 @@ footer { font-size: 13px; color: var(--muted); }
   const money = (low, high) => (low === high ? `¥${low}` : `¥${low}–${high}`);
   const esc = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const minutes = (hours) => `${Math.max(1, Math.round(hours * 60))} 分钟`;
-  const hasLook = (id, look) => look === "panel" || !variants[id] || !variants[id].pixel_color || look === "garden";
-  const lookDir = (id) => `frames/${id}/${hasLook(id, state.look) ? state.look : "garden"}`;
+  const hasLook = (id, look) => LOOKS.some(([key]) => key === look);
+  const lookDir = (id) => `frames/${id}/${hasLook(id, state.look) ? state.look : "shore"}`;
   const sceneUrl = (id, scene) => (scene === "demo" ? `${lookDir(id)}/view.webp` : `${lookDir(id)}/view_${scene}.png`);
   const colorKind = (v) => (v.transparent ? (v.pixel_color ? "单色 · 透明" : "彩色 · 浮空") : v.pixel_color ? "单色" : "彩色");
 
@@ -546,7 +655,9 @@ footer { font-size: 13px; color: var(--muted); }
           <div><div class="k">难度</div><div class="v">${t.difficulty}/5</div></div>
         </div>
         <p class="muted" style="font-size:13px">另算：快递 ${t.shipping_days[0]}–${t.shipping_days[1]} 天；第一次装开发环境 ${t.first_setup_min[0]}–${t.first_setup_min[1]} 分钟，之后刷一次固件约 ${t.flash_min} 分钟。${esc(v.price.note)}。</p>
-        <p class="risk">${esc(t.risk)}</p>
+        <div class="block"><h3>难度 ${t.difficulty}/5，难在哪</h3>
+          <dl class="spec">${HARD[id].steps.map(([k, text]) => `<dt>${esc(k)}</dt><dd>${esc(text)}</dd>`).join("")}</dl>
+          <p class="muted" style="font-size:13px">爆炸图里看到的是“零件怎么叠起来”，难点不在叠，而在上面这几步：焊线、对位、按实物改外壳。</p></div>
 
         <div class="block"><h3>买什么</h3><div class="table-wrap"><table><thead><tr><th>物料</th><th>淘宝搜索</th><th class="num">价格</th></tr></thead><tbody>${bomRows}</tbody></table></div></div>
 
@@ -628,7 +739,7 @@ footer { font-size: 13px; color: var(--muted); }
         `<td>${colorKind(v)}</td><td class="num price">${money(v.price.min, v.price.max)}</td>` +
         `<td class="num mono">${c ? minutes(c.print_total.hours) : "—"}</td>` +
         `<td class="num mono">${v.timeline.solder_min ? v.timeline.solder_min + " 分钟" : "免焊"}</td>` +
-        `<td class="dots" aria-label="难度 ${v.timeline.difficulty} / 5">${dots}</td><td>${esc(FIT[id])}</td></tr>`;
+        `<td class="dots" aria-label="难度 ${v.timeline.difficulty} / 5">${dots}<div class="muted" style="font-size:12px;font-family:inherit;letter-spacing:0">${esc(HARD[id].short)}</div></td><td>${esc(FIT[id])}</td></tr>`;
     }).join("");
     const table = $("#compare");
     table.innerHTML = head + `<tbody>${rows}</tbody>`;
