@@ -385,7 +385,7 @@ def c3_sheet(key, v):
 
 def case_sheet(key, v):
     c = v["case"]
-    parts, inside, screen, usb, envelope = C.FAMILIES[c["family"]](v, c)
+    parts, inside, screen, usb, envelope, _ = C.FAMILIES[c["family"]](v, c)
     shape = compound([solid for _, solid, *_ in parts])
     h = 2.0
     sheet = Sheet(f"{v['name']} · 外壳（{len(parts)} 个打印件，装好的样子）", h)
@@ -407,11 +407,13 @@ def case_sheet(key, v):
         lines.append(f"屏窗 {v['active_area_mm']['width'] + 1.0:g} × {v['active_area_mm']['height'] + 1.0:g}，外口倒角 45°")
     if tilt:
         lines.append(f"屏幕面后仰 {tilt}°")
+    lines.append(f"USB-C 口 {C.USB_OPEN[0]:g} × {C.USB_OPEN[1]:g}（全圆头，外沿倒 {C.USB_CHAMFER:g}），母座口退进外表面 {C.USB_RECESS:g}，里面有套筒")
     if c["family"] == "pebble":
-        bw, _, bt = c["board"]
-        lines.append(f"后面是装板子的口 {bw + 2 * C.CLR:g} × {bt + C.CLR:g}，USB-C 口和后面平齐")
+        lines.append("后面是独立的后盖（带 USB 口），板子先从后面开口滑进去再压上后盖，1 颗螺丝从底面拧上")
+    elif c["family"] == "wedge":
+        lines.append("后面是独立的后盖，2 颗螺丝从底面拧上")
     else:
-        lines.append(f"USB 开孔 {C.USB[0]:g} × {C.USB[1]:g}，圆角 2（USB-C 线头外壳能插进去）")
+        lines.append("底板和 USB 端壁是一个托盘，从底下推上去，2 颗螺丝从底面拧上")
     lines.append("间隙 0.3，壁厚 1.8；打印方向见装配说明")
     sheet.notes(lines, (lb[0], tb[3]))
     return sheet

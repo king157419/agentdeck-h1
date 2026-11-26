@@ -23,21 +23,22 @@ CALIB_PATH = Path(os.environ.get("APPDATA", Path.home() / "AppData" / "Roaming")
 TOKEN_PATH = Path.home() / ".agentdeck" / "token"
 NEAREST = Image.Resampling.NEAREST
 FRAME_MS = 100
+EXPORT_MS = 125  # 导出的演示按 8 fps，和场景动画的拍子对齐
 
 
-def export_demo(variant, path, view_path=None):
+def export_demo(variant, path, view_path=None, scene=None):
     frames, durations = [], []
     previous = None
-    for ms in range(0, DEMO_SECONDS * 1000, FRAME_MS):
+    for ms in range(0, DEMO_SECONDS * 1000, EXPORT_MS):
         seconds = ms / 1000
-        image = render(demo(seconds), variant, seconds)
+        image = render(demo(seconds), variant, seconds, scene=scene)
         pixels = image.tobytes()
         if pixels == previous:
-            durations[-1] += FRAME_MS
+            durations[-1] += EXPORT_MS
             continue
         previous = pixels
         frames.append(image)
-        durations.append(FRAME_MS)
+        durations.append(EXPORT_MS)
     frames[0].save(path, save_all=True, append_images=frames[1:], duration=durations,
                    loop=0, optimize=True)
     if view_path is not None:
@@ -76,29 +77,87 @@ def contact_sheet(rows):
     return sheet
 
 
+def export_look(variant, scene, folder):
+    """导出一种画面风格的全部静态画面和演示动画，返回每个场景的小图。"""
+    folder.mkdir(parents=True, exist_ok=True)
+    scale = max(1, 256 // variant["width"])
+    images = []
+    for name, state in SCENARIOS.items():
+        image = render(state, variant, 0, scene=scene)
+        image.save(folder / f"{name}.png")
+        perceived_view(image, variant).save(folder / f"view_{name}.png")
+        images.append(image.resize((image.width * scale, image.height * scale), NEAREST))
+    export_demo(variant, folder / "demo.gif", folder / "view.webp", scene)
+    return scale, images
+
+
 def export():
+    """每块屏每种画面风格一个文件夹：frames/<型号>/<风格>/；默认风格的文件再放一份在 frames/<型号>/。"""
+    import shutil
+    from cue_scenes import DEFAULT_SCENE, scenes_for
+
     rows = []
     for variant_id, variant in VARIANTS.items():
         folder = SIM_DIR / "frames" / variant_id
-        folder.mkdir(parents=True, exist_ok=True)
-        scale = max(1, 256 // variant["width"])
-        images = []
-        names = []
-        for name, state in SCENARIOS.items():
-            image = render(state, variant, 0)
-            path = folder / f"{name}.png"
-            image.save(path)
-            perceived_view(image, variant).save(folder / f"view_{name}.png")
-            names.append(path.name)
-            images.append(image.resize((image.width * scale, image.height * scale), NEAREST))
-        gif = folder / "demo.gif"
-        export_demo(variant, gif, folder / "view.webp")
-        rows.append((variant, scale, images))
-        location = folder.relative_to(SIM_DIR.parent.parent).as_posix()
-        print(f"{location}/  {', '.join(names)}, {gif.name} ({gif.stat().st_size:,} bytes)")
+        for scene in scenes_for(variant):
+            scale, images = export_look(variant, scene, folder / scene)
+            size = sum(path.stat().st_size for path in (folder / scene).iterdir())
+            print(f"mini/sim/frames/{variant_id}/{scene}/  {len(images)} 张 + demo ({size:,} bytes)")
+            if scene == DEFAULT_SCENE:
+                rows.append((variant, scale, images))
+                for path in (folder / scene).iterdir():
+                    shutil.copyfile(path, folder / path.name)
     sheet = SIM_DIR / "contact_sheet.png"
     contact_sheet(rows).save(sheet)
     print(sheet.relative_to(SIM_DIR.parent.parent).as_posix())
+    preview = SIM_DIR / "scenes_preview.png"
+    scenes_preview().save(preview)
+    print(preview.relative_to(SIM_DIR.parent.parent).as_posix())
+
+
+def scenes_preview():
+    """氛围画面总览：方屏上每种风格 × 每个状态，再加其他屏的版本。像素按整数倍放大。"""
+    from cue_scenes import SCENES
+
+    from cue_render import font
+
+    label = font(15)
+    names = ("idle", "working", "mixed", "approval", "done_error", "busy")
+    gap, head = 8, 26
+    square = VARIANTS["square"]
+    blocks = []  # (标题, [[图…]…])
+    rows = [[render(SCENARIOS[n], square, 0.5, scene=sc) for n in names] for sc in (*SCENES, "panel")]
+    blocks.append((f"Square 240x240 · 每行一种风格（盆栽 星图 潮汐 小楼 列表）· 每列一个状态：{' / '.join(names)}", rows, 1))
+    others = (("mono", "garden"), ("glass", "garden"), ("nano", "garden"))
+    shots = []
+    for key, sc in others:
+        v = VARIANTS[key]
+        shots.append([perceived_view(render(SCENARIOS[n], v, 0.5, scene=sc), v).convert("RGB")
+                      for n in ("mixed", "approval", "done_error")])
+    blocks.append(("Mono 128x64 / Glass 128x64（透明处显示为暗）/ Nano 72x40 · 3x · mixed approval done_error", shots, 3))
+    holo = VARIANTS["holo"]
+    blocks.append(("Holo 240x240（黑色 = 透明）· 盆栽 星图 潮汐 小楼", [[render(SCENARIOS["mixed"], holo, 0.5, scene=sc)
+                                                              for sc in SCENES]], 1))
+    extra = [render(SCENARIOS["mixed"], VARIANTS["round"], 0.5, scene=sc) for sc in SCENES[:2]]
+    extra += [render(SCENARIOS["busy"], VARIANTS["plus"], 0.5, scene=sc) for sc in SCENES[:2]]
+    blocks.append(("Round 240（盆栽 星图）· Plus 240x320（盆栽 星图，7 个会话只显示 6 个）", [extra], 1))
+    width = max(sum(im.width * scale + gap for im in row[:]) for _, rows_, scale in blocks for row in rows_) + gap
+    height = sum(head + sum(max(im.height for im in row) * scale + gap for row in rows_)
+                 for _, rows_, scale in blocks) + gap
+    sheet = Image.new("RGB", (width, height), "#1B1F27")
+    draw = ImageDraw.Draw(sheet)
+    top = gap
+    for title, rows_, scale in blocks:
+        draw.text((gap, top + 2), title, font=label, fill="#D5E1EF")
+        top += head
+        for row in rows_:
+            left = gap
+            for im in row:
+                big = im.resize((im.width * scale, im.height * scale), NEAREST)
+                sheet.paste(big, (left, top))
+                left += big.width + gap
+            top += max(im.height for im in row) * scale + gap
+    return sheet
 
 
 def read_hub(opener):

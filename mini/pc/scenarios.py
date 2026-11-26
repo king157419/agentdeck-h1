@@ -7,7 +7,7 @@ from bisect import bisect_right
 
 from cue_state import Pending, Session, State
 
-DEMO_SECONDS = 16
+DEMO_SECONDS = 20
 
 SCENARIOS = {
     "idle": State(),
@@ -15,6 +15,13 @@ SCENARIOS = {
         Session("cc", "claude", "修复登录流程", "cue", "RUN", "Edit", r"D:\work\cue\src\auth.py", 24, True),
         Session("cx", "codex", "检查会话同步", "agentdeck", "RUN", "Think", "", 12),
         Session("ds", "deepseek", "整理接口文档", "docs", "IDLE"),
+    )),
+    # 氛围画面的主力对照：Claude 在干活、Codex 等你、DeepSeek 刚做完、另一个 Claude 在睡觉。
+    "mixed": State((
+        Session("cc", "claude", "修复登录流程", "cue", "RUN", "Edit", "auth.py", 36, True),
+        Session("cx", "codex", "发布主分支", "agentdeck", "ASK", detail="等你确认", elapsed=8),
+        Session("ds", "deepseek", "整理接口文档", "docs", "DONE", elapsed=40),
+        Session("cc2", "claude", "写周报", "notes", "IDLE"),
     )),
     "approval": State((
         Session("cx", "codex", "发布主分支", "agentdeck", "ASK", elapsed=8, focused=True),
@@ -45,8 +52,10 @@ SCENARIOS = {
     )),
 }
 
-_DEMO_STARTS = (0, 2, 5, 9, 12, 14)
-_DEMO_SCENES = tuple(SCENARIOS.values())
+# 演示时间线：每段的起点（秒）和对应的场景，七段共 20 秒。
+_DEMO_ORDER = ("idle", "working", "mixed", "approval", "done_error", "busy", "long_title")
+_DEMO_STARTS = (0, 2, 5, 9, 13, 16, 18)
+_DEMO_SCENES = tuple(SCENARIOS[name] for name in _DEMO_ORDER)
 
 
 def demo(seconds):

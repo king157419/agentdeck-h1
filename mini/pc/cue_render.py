@@ -396,13 +396,24 @@ def nano(canvas, state, t):
     canvas.ascii(str(len(sessions)), (26, 23, 70, 31))
 
 
-def render(state, variant, t, *, overflows=None):
-    """绘制观察者视角的原生帧，并按需记录文字越界。"""
+def render(state, variant, t, *, overflows=None, scene=None):
+    """绘制观察者视角的原生帧，并按需记录文字越界。
+
+    scene: "garden" / "stars" / "tide" / "town" 是氛围画面（cue_scenes），"panel" 是列表式面板；
+    不指定时用 cue_scenes.DEFAULT_SCENE。
+    """
+    import cue_scenes
+
+    scene = scene or cue_scenes.DEFAULT_SCENE
     layout = variant["layout"]
     holo = variant["mirror"]
     background = 0 if variant["pixel_color"] else "#000000" if holo else BG
     canvas = Canvas(variant, background, overflows)
-    if layout == "sq240":
+    if scene != "panel":
+        if scene not in cue_scenes.scenes_for(variant):
+            scene = cue_scenes.DEFAULT_SCENE
+        cue_scenes.draw(canvas, state, variant, t, scene)
+    elif layout == "sq240":
         square(canvas, state, t, holo)
     else:
         layouts = {"tall240x320": tall, "round240": round_screen, "mono128": mono_screen,

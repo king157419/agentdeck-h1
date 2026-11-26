@@ -6,39 +6,49 @@
       "name": "base",
       "file": "base.stl",
       "mesh": "base.mesh.json",
-      "orientation": "倒过来打（顶面贴床），玻璃缝朝下，不用支撑",
+      "orientation": "倒过来打（顶面贴床），玻璃缝朝下，不用支撑；右端是敞开的开口（托盘的端壁嵌进去），左端内壁有 2 根螺丝柱",
       "print_axis": [
         0,
         0,
         1
       ],
       "size_mm": [
-        57.6,
+        57.0,
         28.7,
         17.8
       ],
-      "volume_cm3": 8.27,
-      "grams": 10.3,
-      "print_h": 0.46
+      "volume_cm3": 7.82,
+      "grams": 9.7,
+      "print_h": 0.43,
+      "explode": [
+        0.0,
+        0.0,
+        0.0
+      ]
     },
     {
-      "name": "plate",
-      "file": "plate.stl",
-      "mesh": "plate.mesh.json",
-      "orientation": "平放，垫条朝上",
+      "name": "tray",
+      "file": "tray.stl",
+      "mesh": "tray.mesh.json",
+      "orientation": "端壁外面朝下平放（USB 套筒朝上，不用支撑）；装法：主控放到垫条上，托盘连主控一起从底座底下推上去，端壁嵌进右端开口，2 颗 M2×8 自攻螺丝从托盘底面沉头孔拧进左端螺丝柱",
       "print_axis": [
+        1,
         0,
-        0,
-        1
+        0
       ],
       "size_mm": [
-        53.6,
+        55.8,
         24.7,
-        5.5
+        17.8
       ],
-      "volume_cm3": 5.03,
-      "grams": 6.2,
-      "print_h": 0.28
+      "volume_cm3": 5.64,
+      "grams": 7.0,
+      "print_h": 0.31,
+      "explode": [
+        60.0,
+        0.0,
+        0.0
+      ]
     }
   ],
   "visual": [
@@ -48,7 +58,12 @@
       "mesh": "vis_oled_glass.mesh.json",
       "material": "oled_glass",
       "color": "#BFE7F5",
-      "opacity": 0.25
+      "opacity": 0.25,
+      "explode": [
+        0.0,
+        0.0,
+        8.75
+      ]
     },
     {
       "name": "oled_fpc",
@@ -56,7 +71,12 @@
       "mesh": "vis_oled_fpc.mesh.json",
       "material": "fpc",
       "color": "#C87A1E",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        0.0,
+        8.75
+      ]
     },
     {
       "name": "adapter_pcb",
@@ -64,7 +84,12 @@
       "mesh": "vis_adapter_pcb.mesh.json",
       "material": "pcb_blue",
       "color": "#1B3F8F",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        30.75,
+        0.0
+      ]
     },
     {
       "name": "adapter_conn",
@@ -72,7 +97,12 @@
       "mesh": "vis_adapter_conn.mesh.json",
       "material": "chip",
       "color": "#1A1A1C",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        30.75,
+        0.0
+      ]
     },
     {
       "name": "board_pcb",
@@ -80,7 +110,12 @@
       "mesh": "vis_board_pcb.mesh.json",
       "material": "pcb_black",
       "color": "#17191C",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -28.5,
+        0.0
+      ]
     },
     {
       "name": "board_usb",
@@ -88,7 +123,12 @@
       "mesh": "vis_board_usb.mesh.json",
       "material": "metal",
       "color": "#B8BCC2",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -28.5,
+        0.0
+      ]
     },
     {
       "name": "board_parts",
@@ -96,7 +136,12 @@
       "mesh": "vis_board_parts.mesh.json",
       "material": "chip",
       "color": "#1A1A1C",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -28.5,
+        0.0
+      ]
     },
     {
       "name": "board_pads",
@@ -104,7 +149,12 @@
       "mesh": "vis_board_pads.mesh.json",
       "material": "gold",
       "color": "#C9A04A",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -28.5,
+        0.0
+      ]
     }
   ],
   "screen": {
@@ -130,7 +180,7 @@
   },
   "usb": {
     "center": [
-      27.92,
+      28.82,
       0,
       8.13
     ],
@@ -138,16 +188,56 @@
       1,
       0,
       0
-    ]
+    ],
+    "up": [
+      0,
+      0,
+      1
+    ],
+    "open": [
+      9.45,
+      3.8
+    ],
+    "recess": 0.3
+  },
+  "explode_order": [
+    "base",
+    "oled_glass",
+    "oled_fpc",
+    "adapter_pcb",
+    "adapter_conn",
+    "board_pcb",
+    "board_usb",
+    "board_parts",
+    "board_pads",
+    "tray"
+  ],
+  "explode_info": {
+    "size_assembled_mm": [
+      57.6,
+      28.7,
+      42.0
+    ],
+    "size_exploded_mm": [
+      117.6,
+      79.5,
+      50.7
+    ],
+    "ratio": 2.04,
+    "note": "explode = 展示用爆炸图里每个零件的位移向量（mm，和 STL 同一个坐标系），外壳为 0；每组零件都排到外壳包围盒外面、互相留 5mm 空隙，沿各自的拆开方向排成一条线；explode_order = 装配顺序"
+  },
+  "sight_check": {
+    "rays": 44416,
+    "visible_guts": 0
   },
   "overall_mm": [
-    57.6,
+    57.8,
     28.7,
     17.8
   ],
   "print_total": {
-    "grams": 16.5,
-    "hours": 0.74,
+    "grams": 16.7,
+    "hours": 0.75,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [

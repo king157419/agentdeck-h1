@@ -6,7 +6,7 @@
       "name": "shell",
       "file": "shell.stl",
       "mesh": "shell.mesh.json",
-      "orientation": "侧放打印（左侧面贴床）：外形是侧面轮廓拉出来的，不用支撑；屏窗是一小段桥接",
+      "orientation": "侧放打印（左侧面贴床）：外形是侧面轮廓拉出来的，不用支撑；屏窗是一小段桥接；后面是敞开的装板口，底面有 1 个沉头螺丝孔、2 个脚垫凹槽",
       "print_axis": [
         1,
         0,
@@ -14,12 +14,41 @@
       ],
       "size_mm": [
         22.2,
-        31.7,
-        18.3
+        31.9,
+        18.2
       ],
-      "volume_cm3": 4.07,
-      "grams": 5.0,
-      "print_h": 0.23
+      "volume_cm3": 3.46,
+      "grams": 4.3,
+      "print_h": 0.19,
+      "explode": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "cap",
+      "file": "cap.stl",
+      "mesh": "cap.mesh.json",
+      "orientation": "外面朝下平放（USB 套筒和螺丝座朝上，不用支撑）；装法：板子（屏朝上）先从后面的开口沿顶面方向滑进去顶住前壁，再把后盖按进开口，1 颗 M2×8 自攻螺丝从壳底面沉头孔拧进后盖螺丝座",
+      "print_axis": [
+        0,
+        0.94,
+        0.342
+      ],
+      "size_mm": [
+        18.2,
+        11.1,
+        16.2
+      ],
+      "volume_cm3": 0.72,
+      "grams": 0.9,
+      "print_h": 0.04,
+      "explode": [
+        0.0,
+        16.68,
+        6.071
+      ]
     }
   ],
   "visual": [
@@ -29,7 +58,12 @@
       "mesh": "vis_board_pcb.mesh.json",
       "material": "pcb_black",
       "color": "#17191C",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -6.926,
+        19.029
+      ]
     },
     {
       "name": "board_usb",
@@ -37,7 +71,12 @@
       "mesh": "vis_board_usb.mesh.json",
       "material": "metal",
       "color": "#B8BCC2",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -6.926,
+        19.029
+      ]
     },
     {
       "name": "board_parts",
@@ -45,7 +84,12 @@
       "mesh": "vis_board_parts.mesh.json",
       "material": "chip",
       "color": "#1A1A1C",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -6.926,
+        19.029
+      ]
     },
     {
       "name": "board_oled",
@@ -53,7 +97,12 @@
       "mesh": "vis_board_oled.mesh.json",
       "material": "lcd_glass",
       "color": "#0B0C0E",
-      "opacity": 1.0
+      "opacity": 1.0,
+      "explode": [
+        0.0,
+        -6.926,
+        19.029
+      ]
     }
   ],
   "screen": {
@@ -79,22 +128,58 @@
   "usb": {
     "center": [
       0,
-      26.36,
-      15.077
+      26.641,
+      15.18
     ],
     "dir": [
       0,
       0.94,
       0.342
-    ]
+    ],
+    "up": [
+      0,
+      -0.342,
+      0.94
+    ],
+    "open": [
+      9.45,
+      3.8
+    ],
+    "recess": 0.3
+  },
+  "explode_order": [
+    "shell",
+    "board_pcb",
+    "board_usb",
+    "board_parts",
+    "board_oled",
+    "cap"
+  ],
+  "explode_info": {
+    "size_assembled_mm": [
+      22.2,
+      31.8,
+      18.2
+    ],
+    "size_exploded_mm": [
+      22.2,
+      51.1,
+      35.6
+    ],
+    "ratio": 1.61,
+    "note": "explode = 展示用爆炸图里每个零件的位移向量（mm，和 STL 同一个坐标系），外壳为 0；每组零件都排到外壳包围盒外面、互相留 5mm 空隙，沿各自的拆开方向排成一条线；explode_order = 装配顺序"
+  },
+  "sight_check": {
+    "rays": 63616,
+    "visible_guts": 0
   },
   "overall_mm": [
     22.2,
-    31.7,
-    18.3
+    31.9,
+    18.2
   ],
   "print_total": {
-    "grams": 5.0,
+    "grams": 5.2,
     "hours": 0.23,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },

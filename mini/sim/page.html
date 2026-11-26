@@ -114,7 +114,19 @@ header.top .meta { font-size: 13px; color: var(--muted); text-align: right; }
 .detail-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
 .detail-head .sub { color: var(--muted); }
 .viewer { position: relative; aspect-ratio: 4 / 3; width: 100%; max-width: 100%; border-radius: 12px; overflow: hidden;
-  background: radial-gradient(ellipse at 50% 40%, var(--surface), var(--chip)); border: 1px solid var(--line); }
+  --vw-ink: #3E3A33; --vw-pill: rgba(255, 252, 245, .92);
+  background: radial-gradient(ellipse at 50% 38%, #FDFBF6 0%, #F1ECE0 55%, #E3DCCC 100%); border: 1px solid var(--line); }
+.viewer::after { content: ""; position: absolute; left: 50%; bottom: 14%; width: 46%; height: 9%; transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, rgba(70, 58, 40, .16), rgba(70, 58, 40, 0) 70%); pointer-events: none; z-index: 0; }
+.viewer model-viewer { position: relative; z-index: 1; }
+.viewer .explode-btn { position: absolute; right: 12px; bottom: 10px; z-index: 3; border: 0; border-radius: 999px; padding: 7px 18px;
+  font: inherit; font-size: 14px; cursor: pointer; background: var(--vw-ink); color: #FBF8F1; box-shadow: 0 1px 4px rgba(60, 50, 30, .25); }
+.viewer .explode-btn:hover { background: #2C2923; }
+.viewer .explode-btn:focus-visible { outline: 2px solid #6F8F7B; outline-offset: 2px; }
+.viewer .explode-btn[hidden] { display: none; }
+.viewer .part-label { background: var(--vw-pill); color: var(--vw-ink); font-size: 12px; line-height: 1; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid rgba(80, 68, 48, .18); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.viewer.exploded-done .part-label { opacity: 1; }
 .viewer model-viewer { display: block; width: 100%; height: 100%; background: transparent; --poster-color: transparent; }
 .viewer .fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .drawings { display: flex; flex-direction: column; gap: 14px; }
@@ -123,7 +135,7 @@ header.top .meta { font-size: 13px; color: var(--muted); text-align: right; }
 .drawings figcaption { font-size: 13px; color: var(--muted); }
 details.fold summary { cursor: pointer; color: var(--muted); font-size: 14px; }
 details.fold[open] summary { margin-bottom: 8px; }
-.viewer .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+.viewer .hint { position: absolute; left: 12px; bottom: 10px; z-index: 2; font-size: 12px; color: #7A7466; pointer-events: none; }
 .photo { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--chip); }
 .photo figcaption { font-size: 13px; }
@@ -182,9 +194,9 @@ footer { font-size: 13px; color: var(--muted); }
   <header class="top">
     <div>
       <h1>Cue Mini 样机</h1>
-      <p class="lede">7 块不同像素、不同造型的小屏，跑的是同一套画面。挑一块，照着买、打印、接线、刷固件就能做出来。</p>
+      <p class="lede">桌上的小摆件：你开着的几个 Agent 住在同一幅小画里，干活的长叶子，等你的举牌子，做完的开花。7 块不同像素、不同造型的小屏，跑的是同一套画面。</p>
     </div>
-    <p class="meta">数据 2026-11-25<br>价格是淘宝搜索结果价，标“估”的是估计价</p>
+    <p class="meta">数据 2026-11-26<br>价格是淘宝搜索结果价，标“估”的是估计价</p>
   </header>
 
   <section aria-labelledby="bench-title" style="display:flex;flex-direction:column;gap:14px">
@@ -195,6 +207,7 @@ footer { font-size: 13px; color: var(--muted); }
         <button type="button" id="mode-pixel" aria-pressed="false">放大看像素</button>
       </div>
       <div class="seg" role="group" aria-label="场景" id="scenes"></div>
+      <div class="seg" role="group" aria-label="画面风格" id="looks"></div>
       <button type="button" class="link-btn" id="calib-toggle" aria-expanded="false">校准实物大小</button>
     </div>
     <div class="calib" id="calib" hidden>
@@ -281,7 +294,7 @@ footer { font-size: 13px; color: var(--muted); }
 <script>
 (() => {
   const ORDER = ["nano", "mono", "glass", "square", "plus", "holo", "round"];
-  const SCENES = [["demo", "演示动画"], ["idle", "空闲"], ["working", "都在干活"], ["approval", "等你批准"],
+  const SCENES = [["demo", "演示动画"], ["idle", "空闲"], ["working", "都在干活"], ["mixed", "各有各的事"], ["approval", "等你批准"],
                   ["done_error", "完成和出错"], ["busy", "7 个会话"], ["long_title", "长标题"]];
   const FIT = {
     nano: "只想知道“有没有人在等我”，不想焊线，预算最低",
@@ -292,6 +305,8 @@ footer { font-size: 13px; color: var(--muted); }
     holo: "画面浮在透明立方体里，最惊艳也最难做",
     round: "仪表盘造型，一眼看状态色环",
   };
+  // 画面风格：frames/<型号>/<风格>/ 下是该风格的全部画面。1 位屏（nano / mono / glass）只做了盆栽和列表。
+  const LOOKS = [["garden", "盆栽"], ["stars", "星图"], ["tide", "潮汐"], ["town", "小楼"], ["panel", "列表"]];
   const SHAPE = { glass: "glass", holo: "holo", round: "round" };
   const DEFAULT_MM = 96 / 25.4;
   const $ = (selector) => document.querySelector(selector);
@@ -302,6 +317,7 @@ footer { font-size: 13px; color: var(--muted); }
   const state = {
     mode: "real",
     scene: "demo",
+    look: LOOKS.some(([key]) => key === store.get("cue-mini-look")) ? store.get("cue-mini-look") : "garden",
     shot: store.get("cue-mini-shot") || "hero",
     selected: ORDER.includes(store.get("cue-mini-selected")) ? store.get("cue-mini-selected") : "plus",
     pxmm: Number(store.get("cue-mini-pxmm")) || DEFAULT_MM,
@@ -311,7 +327,9 @@ footer { font-size: 13px; color: var(--muted); }
   const money = (low, high) => (low === high ? `¥${low}` : `¥${low}–${high}`);
   const esc = (value) => String(value).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const minutes = (hours) => `${Math.max(1, Math.round(hours * 60))} 分钟`;
-  const sceneUrl = (id, scene) => (scene === "demo" ? `frames/${id}/view.webp` : `frames/${id}/view_${scene}.png`);
+  const hasLook = (id, look) => look === "panel" || !variants[id] || !variants[id].pixel_color || look === "garden";
+  const lookDir = (id) => `frames/${id}/${hasLook(id, state.look) ? state.look : "garden"}`;
+  const sceneUrl = (id, scene) => (scene === "demo" ? `${lookDir(id)}/view.webp` : `${lookDir(id)}/view_${scene}.png`);
   const colorKind = (v) => (v.transparent ? (v.pixel_color ? "单色 · 透明" : "彩色 · 浮空") : v.pixel_color ? "单色" : "彩色");
 
   function copyButton(text) {
@@ -439,6 +457,27 @@ footer { font-size: 13px; color: var(--muted); }
     }
   }
 
+  function renderLooks() {
+    const group = $("#looks");
+    group.textContent = "";
+    for (const [key, label] of LOOKS) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.setAttribute("aria-pressed", String(state.look === key));
+      button.addEventListener("click", () => {
+        state.look = key;
+        store.set("cue-mini-look", key);
+        renderLooks();
+        renderBench();
+        renderPixelView();
+        renderPhoto();
+        viewer.setScene(state.scene);
+      });
+      group.appendChild(button);
+    }
+  }
+
   // ---------- 详情 ----------
   function select(id, scroll) {
     state.selected = id;
@@ -455,7 +494,7 @@ footer { font-size: 13px; color: var(--muted); }
     const v = variants[state.selected];
     const room = Math.max(200, holder.clientWidth - 28);
     const factor = Math.max(1, Math.min(5, Math.floor(room / v.width)));
-    const raw = state.scene === "demo" ? `frames/${state.selected}/demo.gif` : `frames/${state.selected}/${state.scene}.png`;
+    const raw = state.scene === "demo" ? `${lookDir(state.selected)}/demo.gif` : `${lookDir(state.selected)}/${state.scene}.png`;
     holder.innerHTML = `<img src="${raw}" alt="${esc(v.name)} 的原生画面" width="${v.width * factor}" height="${v.height * factor}" style="width:${v.width * factor}px;height:${v.height * factor}px">`;
     const note = v.mirror ? "（发给板子前会左右镜像，透过棱镜看是正的）"
       : v.transparent ? "（白色的点在透明屏上是淡蓝色发光，黑色的地方是透明的）"
@@ -482,6 +521,7 @@ footer { font-size: 13px; color: var(--muted); }
       <div>
         <div class="seg shots" role="group" aria-label="看外观的方式" id="shots">
           <button type="button" data-shot="hero" aria-pressed="${state.shot === "hero"}">效果图</button>
+          <button type="button" data-shot="back" aria-pressed="${state.shot === "back"}">背面</button>
           <button type="button" data-shot="section" aria-pressed="${state.shot === "section"}">剖面</button>
           <button type="button" data-shot="3d" aria-pressed="${state.shot === "3d"}">3D 可转动</button>
           <button type="button" data-shot="drawing" aria-pressed="${state.shot === "drawing"}">图纸</button>
@@ -563,9 +603,12 @@ footer { font-size: 13px; color: var(--muted); }
     if (three) { viewer.show(id); return; }
     const scene = state.scene === "approval" ? "approval" : "busy";
     const img = $("#photo-img");
-    img.src = state.shot === "section" ? `render/${id}_section_busy.webp` : `render/${id}_hero_${scene}.webp`;
-    img.alt = `${v.name} ${state.shot === "section" ? "剖面" : "效果图"}`;
-    $("#photo-cap").textContent = state.shot === "section"
+    img.src = state.shot === "section" ? `render/${id}_section_busy.webp`
+      : state.shot === "back" ? `render/${id}_back_busy.webp` : `render/${id}_hero_${scene}.webp`;
+    img.alt = `${v.name} ${state.shot === "section" ? "剖面" : state.shot === "back" ? "背面" : "效果图"}`;
+    $("#photo-cap").textContent = state.shot === "back"
+      ? "背面 3/4 视角：USB-C 口和后盖（或底托）都在这一面。这张图不插线，方便看清接口周围的做法。"
+      : state.shot === "section"
       ? "外壳从正中切开（屏模块和主控板不切），看里面怎么装：屏贴在前壁里侧，定位柱插进模块的安装孔，USB 线直接插在主控板上。"
       : `Blender 光线追踪渲染，外壳和零件按卖家尺寸图建模，PLA 带 0.2 mm 层纹（颜色随你挑，这里用燕麦色）。旁边是一元硬币（直径 25 mm）。` +
         (state.scene === "approval" || state.scene === "busy" ? "" : "效果图只渲了“7 个会话”和“等你批准”两个画面，其他画面看下面的像素图。");
@@ -651,8 +694,83 @@ footer { font-size: 13px; color: var(--muted); }
   // ---------- 3D：Google <model-viewer> 显示 Blender 导出的 GLB（和效果图同一套模型、材质；加载失败就留着预览图） ----------
   const viewer = (() => {
     const SRC = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js";
-    let ready = null, element = null, currentId = null;
-    const frameFor = (id, scene) => scene === "demo" ? `frames/${id}/view_working.png` : `frames/${id}/view_${scene}.png`;
+    let ready = null, element = null, currentId = null, meta = null;
+    // 爆炸动画：GLB 里的 explode 动画由我们自己推进 currentTime（0 = 装好，duration = 全拆开），停在哪就停在哪，不会循环或弹回。
+    const blow = { t: 0, goal: 0, raf: 0, last: 0, base: null };
+    const frameFor = (id, scene) => scene === "demo" ? `${lookDir(id)}/view_mixed.png` : `${lookDir(id)}/view_${scene}.png`;
+    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    function setPose(t) {
+      blow.t = t;
+      if (element && element.model) element.currentTime = t;
+    }
+    function updateButton() {
+      const button = $("#explode-btn");
+      const holder = $("#viewer");
+      if (button) button.textContent = blow.goal > 0 ? "合上" : "拆开";
+      if (holder) holder.classList.toggle("exploded-done", blow.goal > 0 && blow.t >= (meta ? meta.duration : 1.6) - 1e-3);
+    }
+    function frameCamera(open) {
+      if (!element || !blow.base || !meta) return;
+      const [x, y, z] = blow.base.target;
+      const dc = open ? meta.center_exploded.map((v, i) => v - meta.center_assembled[i]) : [0, 0, 0];
+      element.cameraTarget = `${x + dc[0]}m ${y + dc[1]}m ${z + dc[2]}m`;
+      const ratio = Math.max(...meta.exploded) / Math.max(...meta.assembled);
+      const o = blow.base.orbit;
+      // 零件排成一条条线往外退，相机转到斜侧面、抬高一点往下看（后面的零件不会被外壳挡住），能同时看清前后和上下两个方向的排列。
+      const lineAlongDepth = meta.exploded[2] > 1.6 * meta.exploded[1];  // 零件排成一长条沿前后方向（holo）：转到正侧面才拉得开
+      const k = open ? Math.min(3.6, ratio * (lineAlongDepth ? 0.7 : 0.95) + 0.4) : 1;
+      const theta = open ? (lineAlongDepth ? -1.4 : -0.95) : o.theta;
+      const phi = open ? Math.min(o.phi, 0.95) : o.phi;
+      element.cameraOrbit = `${theta}rad ${phi}rad ${o.radius * k}m`;
+    }
+    function tick(now) {
+      const dt = Math.min(0.05, (now - blow.last) / 1000);
+      blow.last = now;
+      const dir = blow.goal > blow.t ? 1 : -1;
+      const next = blow.t + dir * dt;
+      const done = dir > 0 ? next >= blow.goal : next <= blow.goal;
+      setPose(done ? blow.goal : next);
+      updateButton();
+      blow.raf = done ? 0 : requestAnimationFrame(tick);
+    }
+    function toggle() {
+      if (!element || !element.model || !meta) return;
+      const open = blow.goal === 0;
+      if (open) {
+        const o = element.getCameraOrbit();
+        const target = element.getCameraTarget();
+        // 合上时相机回到点“拆开”之前的位置；拆开中途再点一次不覆盖
+        if (!blow.base || blow.t === 0) blow.base = { orbit: { theta: o.theta, phi: o.phi, radius: o.radius }, target: [target.x, target.y, target.z] };
+      }
+      blow.goal = open ? meta.duration : 0;
+      if (blow.base) {
+        frameCamera(open);
+      }
+      cancelAnimationFrame(blow.raf);
+      if (reduced()) { setPose(blow.goal); updateButton(); return; }
+      blow.last = performance.now();
+      blow.raf = requestAnimationFrame(tick);
+      updateButton();
+    }
+    function resetBlow() {
+      cancelAnimationFrame(blow.raf);
+      blow.t = blow.goal = 0; blow.raf = 0; blow.base = null;
+      updateButton();
+    }
+    function buildHotspots() {
+      element.querySelectorAll(".part-label-slot").forEach((node) => node.remove());
+      (meta.labels || []).forEach((item, index) => {
+        const node = document.createElement("div");
+        node.className = "part-label part-label-slot";
+        node.slot = `hotspot-part${index}`;
+        node.dataset.position = item.pos.map((v) => `${v}m`).join(" ");
+        node.dataset.normal = "0m 1m 0m";
+        node.textContent = item.label;
+        element.appendChild(node);
+      });
+    }
+
     async function show(id) {
       const holder = $("#viewer");
       const hint = $("#viewer-hint");
@@ -665,29 +783,46 @@ footer { font-size: 13px; color: var(--muted); }
       if (!element || !holder.contains(element)) {
         element = document.createElement("model-viewer");
         for (const [key, value] of [["camera-controls", ""], ["touch-action", "pan-y"], ["interaction-prompt", "none"],
-          ["shadow-intensity", "0.55"], ["shadow-softness", "1"], ["exposure", "0.95"], ["camera-orbit", "-28deg 74deg auto"],
-          ["min-camera-orbit", "auto 5deg auto"], ["max-camera-orbit", "auto 100deg auto"]]) element.setAttribute(key, value);
+          ["shadow-intensity", "0.6"], ["shadow-softness", "1"], ["exposure", "0.95"], ["camera-orbit", "-28deg 74deg auto"],
+          ["min-camera-orbit", "auto 5deg auto"], ["max-camera-orbit", "auto 100deg 0.9m"], ["animation-name", "explode"]]) element.setAttribute(key, value);
         element.addEventListener("load", () => {
           const fallback = holder.querySelector(".fallback");
           if (fallback) fallback.hidden = true;
           const hintNow = $("#viewer-hint");
           if (hintNow) hintNow.textContent = "拖动旋转 · 滚轮缩放 · 双指缩放";
           setScene(state.scene);
+          resetBlow();
+          const button = $("#explode-btn");
+          if (button) button.hidden = !(element.availableAnimations || []).includes("explode");
+          if (meta) buildHotspots();
+          element.play({ repetitions: 1 });
+          element.pause();
+          element.currentTime = 0;
         });
         element.addEventListener("error", () => { const h = $("#viewer-hint"); if (h) h.textContent = "3D 模型没加载上，先看效果图"; });
         holder.prepend(element);
+        const button = document.createElement("button");
+        button.type = "button"; button.id = "explode-btn"; button.className = "explode-btn"; button.textContent = "拆开"; button.hidden = true;
+        button.addEventListener("click", toggle);
+        holder.appendChild(button);
         currentId = null;
       }
       if (currentId !== id) {
         currentId = id;
+        resetBlow();
+        holder.classList.remove("exploded-done");
+        const button = $("#explode-btn");
+        if (button) button.hidden = true;
         if (hint) hint.textContent = "正在加载 3D 模型…";
         element.alt = `${variants[id].name} 的 3D 模型`;
         try {
           // 发布的网页不能直接放 .glb，模型存成 base64 的 JSON，这里解回二进制。
           const data = await (await fetch(`glb/${id}.glb.json`)).json();
           if (currentId !== id) return;
+          meta = data;
           const bytes = Uint8Array.from(atob(data.glb), (ch) => ch.charCodeAt(0));
           if (element.src && element.src.startsWith("blob:")) URL.revokeObjectURL(element.src);
+          element.cameraOrbit = "-28deg 74deg auto";
           element.src = URL.createObjectURL(new Blob([bytes], { type: "model/gltf-binary" }));
         } catch (error) {
           if (hint) hint.textContent = "3D 模型没加载上，先看效果图";
@@ -722,6 +857,7 @@ footer { font-size: 13px; color: var(--muted); }
     const loaded = await Promise.all(ORDER.map((id) => fetch(`hw/${id}/case.json`).then((r) => r.json()).catch(() => null)));
     ORDER.forEach((id, index) => { cases[id] = loaded[index]; });
     renderScenes();
+    renderLooks();
     setupModes();
     setupCalibration();
     renderBench();

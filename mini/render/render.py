@@ -621,9 +621,10 @@ def render(key, shot, scene_name, pla, fast):
     size = hi - lo
     radius = max(size.x, size.y, size.z) / 2 * 1.15
     usb = info.get("usb")
-    if usb:
+    if usb and shot != "back":  # 背面照不插线，让接口周围看得清楚
         usb_cable(usb["center"], usb["dir"])
     s = info["screen"]
+    light_turn = 0.0
     focus = Vector(s["center"]) * MM
     if shot == "section":
         # 剖面图：外壳从正中间切开（只切外壳，屏模块和主控保持完整），从右前方看里面怎么装。
@@ -636,6 +637,16 @@ def render(key, shot, scene_name, pla, fast):
             modifier.object = cutter
         camera(scene, center, radius + 8 * MM, azimuth_deg=58, elevation_deg=24, lens=85, fill=0.80,
                focus=center, fstop=16)
+    elif shot == "back":
+        # 背面 3/4：相机转到 USB-C 口朝的那一侧，再偏 32 度，能同时看见后面和一侧。
+        d = Vector(usb["dir"])
+        azimuth = math.degrees(math.atan2(d.x, -d.y)) + 32
+        lo_all, hi_all = world_bounds(case_objects + inner)
+        extent = hi_all - lo_all
+        target = (lo_all + hi_all) / 2
+        camera(scene, target, max(extent.x, extent.y, extent.z) / 2 * 1.15, azimuth_deg=azimuth,
+               elevation_deg=20, lens=85, fill=0.78, focus=Vector(usb["center"]) * MM, fstop=11)
+        light_turn = math.radians(azimuth + 28)
     else:
         # 构图：外壳和右边的硬币一起框进画面，物体占画面高度的七成左右。
         coin_x = hi.x + 14 * MM
@@ -649,10 +660,13 @@ def render(key, shot, scene_name, pla, fast):
         focus = Vector(s["prism"]["center"]) * MM if s["display"] == "holo" else focus
         camera(scene, target, max(half_h / 0.75, half_w / (1.5 * 0.72)), azimuth_deg=azimuth,
                elevation_deg=elevation, lens=85, fill=1.0, focus=focus, fstop=11)
-    key_light = area_light("key", (-0.22, -0.20, 0.30), center, 0.50, 4.2)
-    area_light("rim", (0.20, 0.24, 0.16), center, 0.30, 2.6, color=(0.95, 0.97, 1.0))
-    area_light("fill", (0.25, -0.22, 0.06), center, 0.45, 2.6)
-    del key_light
+    def turned(x, y, z):  # 背面照里灯光跟着相机转，不然背面是黑的
+        c, sn = math.cos(light_turn), math.sin(light_turn)
+        return (x * c - y * sn, x * sn + y * c, z)
+
+    area_light("key", turned(-0.22, -0.20, 0.30), center, 0.50, 4.2)
+    area_light("rim", turned(0.20, 0.24, 0.16), center, 0.30, 2.6, color=(0.95, 0.97, 1.0))
+    area_light("fill", turned(0.25, -0.22, 0.06), center, 0.45, 2.6)
     OUT.mkdir(parents=True, exist_ok=True)
     stem = f"{key}_{shot}_{scene_name}" + ("_fast" if fast else "")
     scene.render.filepath = str(OUT / f"{stem}.png")
@@ -660,19 +674,123 @@ def render(key, shot, scene_name, pla, fast):
     print(f"RENDERED {stem}.png", flush=True)
 
 
+EXPLODE_FPS = 30
+EXPLODE_SECONDS = 1.6
+# 零件名 → 网页上显示的中文名（名字相同的零件合成一个标签）
+LABELS = {"base": "外壳", "shell": "外壳", "back": "后盖", "cap": "后盖", "cover": "内盖", "lid": "后盖", "tray": "底托",
+          "module_glass": "屏幕模块", "module_pcb": "屏幕模块", "module_pads": "屏幕模块", "module_parts": "屏幕模块",
+          "module_fpc": "排线", "prism": "棱镜", "board_pcb": "主控板", "board_parts": "主控板", "board_pads": "主控板",
+          "board_oled": "OLED 屏", "oled_glass": "透明 OLED", "oled_fpc": "排线",
+          "adapter_pcb": "转接板", "adapter_conn": "转接座"}
+
+
+def to_gltf(v):
+    """Blender（Z 向上）→ glTF（Y 向上）。"""
+    return [round(v.x, 5), round(v.z, 5), round(-v.y, 5)]
+
+
+def screen_owner(info, key):
+    """屏幕面片跟着哪个零件走：全息款的实体屏跟屏模块、棱镜里的像跟棱镜；其他款跟屏幕玻璃。"""
+    names = [item["name"] for item in info.get("visual", [])]
+    if info["screen"]["display"] == "holo":
+        return {"screen_panel": "module_pcb", "screen": "prism"}
+    for name in ("module_glass", "board_oled", "oled_glass"):
+        if name in names:
+            return {"screen": name}
+    return {"screen": names[0]}
+
+
+MINOR_LABELS = {"排线", "转接座", "OLED 屏"}  # 太小或和主控板/转接板挤在一起，标签会叠，不贴
+
+
+def add_explode_animation(scene, info, key, case_objects, inner):
+    """爆炸动画：每个零件沿 case.json 里的 explode 向量退开，按装配顺序的反过来一组一组地拆（先拆后盖，最后是屏）。
+    向量相同的零件算一组、一起动；关键帧用贝塞尔，起止缓入缓出。返回给网页贴标签用的数据。"""
+    vectors, objects = {}, {}
+    for part, obj in zip(info["parts"], case_objects):
+        vectors[part["name"]], objects[part["name"]] = part["explode"], obj
+    for item, obj in zip(info.get("visual", []), inner):
+        vectors[item["name"]], objects[item["name"]] = item["explode"], obj
+    for obj in objects.values():  # 先记下装好时的位置，后面加向量
+        obj.rotation_mode = "XYZ"
+    owners = screen_owner(info, key)
+    followers = {name: bpy.data.objects[name] for name in owners if name in bpy.data.objects}
+    for name, obj in followers.items():
+        vectors[name], objects[name] = vectors[owners[name]], obj
+    order = [n for n in reversed(info["explode_order"]) if n in vectors] + list(followers)
+    groups = []
+    for name in order:
+        vec = tuple(vectors[name])
+        if any(vec) and vec not in groups:
+            groups.append(vec)
+    count = len(groups)
+    duration = EXPLODE_SECONDS / (1 + 0.35 * (count - 1))
+    step = 0.35 * duration
+    scene.render.fps = EXPLODE_FPS
+    scene.frame_start = 0
+    scene.frame_end = round(EXPLODE_SECONDS * EXPLODE_FPS)
+    for name, obj in objects.items():
+        vec = tuple(vectors[name])
+        if not any(vec):
+            continue
+        t0 = groups.index(vec) * step
+        obj.location = (0, 0, 0)
+        frames = [(0, 0.0), (t0, 0.0), (t0 + duration, 1.0), (EXPLODE_SECONDS, 1.0)]
+        for seconds, amount in frames:
+            obj.location = Vector(vec) * MM * amount
+            obj.keyframe_insert("location", frame=seconds * EXPLODE_FPS)
+        for fcurve in obj.animation_data.action.fcurves:
+            for point in fcurve.keyframe_points:
+                point.interpolation = "BEZIER"
+                point.handle_left_type = point.handle_right_type = "AUTO_CLAMPED"
+    # 标签：同名标签的零件合在一起，位置放在退开之后的包围盒中心
+    boxes = {}
+    for name, obj in objects.items():
+        label = LABELS.get(name)
+        if not label:
+            continue
+        offset = Vector(vectors[name]) * MM
+        corners = [obj.matrix_world @ Vector(c) + offset for c in obj.bound_box]
+        lo = Vector(map(min, *[tuple(c) for c in corners]))
+        hi = Vector(map(max, *[tuple(c) for c in corners]))
+        old = boxes.get(label)
+        boxes[label] = (lo, hi) if not old else (Vector(map(min, old[0], lo)), Vector(map(max, old[1], hi)))
+    asm = world_bounds(list(objects.values()))
+    exp = [Vector(asm[0]), Vector(asm[1])]
+    for name, obj in objects.items():
+        offset = Vector(vectors[name]) * MM
+        for c in obj.bound_box:
+            w = obj.matrix_world @ Vector(c) + offset
+            exp[0] = Vector(map(min, exp[0], w))
+            exp[1] = Vector(map(max, exp[1], w))
+    # 退开的零件现在都在外壳外面、互相隔开，标签放包围盒顶面中心（几个零件的标签不容易叠在一起）。
+    labels = [{"label": label, "pos": to_gltf(Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, hi.z)))}
+              for label, (lo, hi) in boxes.items() if label not in MINOR_LABELS]
+    return {"labels": labels, "assembled": [abs(x) for x in to_gltf(asm[1] - asm[0])],
+            "exploded": [abs(x) for x in to_gltf(exp[1] - exp[0])],
+            "center_assembled": to_gltf((asm[0] + asm[1]) / 2), "center_exploded": to_gltf((exp[0] + exp[1]) / 2)}
+
+
 def export_glb(key, scene_name, pla):
-    """网页 3D 用的 GLB：外壳 + 内部零件 + 屏幕，不带桌面、硬币和线。"""
-    reset()
-    build_variant(key, scene_name, pla, web=True)
+    """网页 3D 用的 GLB：外壳 + 内部零件 + 屏幕，不带桌面、硬币和线；带一段叫 explode 的爆炸动画。"""
+    scene = reset()
+    v, info, case_objects, inner = build_variant(key, scene_name, pla, web=True)
+    for part, obj in zip(info["parts"], case_objects):
+        obj.name = part["name"]
+    for item, obj in zip(info.get("visual", []), inner):
+        obj.name = item["name"]
+    extra = add_explode_animation(scene, info, key, case_objects, inner)
+    scene.frame_set(0)
     WEB.mkdir(parents=True, exist_ok=True)
     path = WEB / f"{key}.glb"
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_yup=True,
-                              export_cameras=False, export_lights=False, export_image_format="AUTO")
+                              export_cameras=False, export_lights=False, export_image_format="AUTO",
+                              export_animations=True, export_animation_mode="SCENE", export_frame_range=True)
     patch_glb_samplers(path)
     # 网页发布不认 .glb：再存一份 base64 的 JSON，网页里解回 GLB 交给 model-viewer。
     import base64
-    path.with_suffix(".glb.json").write_text(json.dumps({"glb": base64.b64encode(path.read_bytes()).decode("ascii")}),
-                                             encoding="utf-8")
+    payload = {"glb": base64.b64encode(path.read_bytes()).decode("ascii"), "duration": EXPLODE_SECONDS, **extra}
+    path.with_suffix(".glb.json").write_text(json.dumps(payload), encoding="utf-8")
     print(f"EXPORTED {path.name} {path.stat().st_size // 1024} KB", flush=True)
 
 
@@ -682,6 +800,14 @@ def patch_glb_samplers(path):
     data = path.read_bytes()
     json_len = struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20:20 + json_len])
+    animations = gltf.get("animations", [])
+    if animations:  # Blender 给每个物体各存一段动画；合成一段叫 explode 的，网页一次播完
+        merged = {"name": "explode", "channels": [], "samplers": []}
+        for animation in animations:
+            base = len(merged["samplers"])
+            merged["samplers"] += animation["samplers"]
+            merged["channels"] += [{**c, "sampler": c["sampler"] + base} for c in animation["channels"]]
+        gltf["animations"] = [merged]
     for sampler in gltf.get("samplers", []):
         if sampler.get("magFilter") == 9728:
             sampler["minFilter"] = 9987

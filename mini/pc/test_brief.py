@@ -85,7 +85,7 @@ class ScreenTests(unittest.TestCase):
         with mock.patch.object(cue_render.Canvas, "text", spy):
             for variant in VARIANTS.values():
                 for state in SCENARIOS.values():
-                    cue_render.render(state, variant, 0)
+                    cue_render.render(state, variant, 0, scene="panel")
         self.assertTrue(drawn)
         raw = sorted({text for text in drawn
                       if re.search(r"git push|--force|pytest|pio\.exe|st7789|\.exe|origin main", text)})

@@ -43,3 +43,6 @@ research/acceptance/out/
 # Blender 渲染原图（网页用 mini/render/web/ 里的 WebP）
 mini/render/out/
 mini/render/glb/*.glb
+
+# third-party art for personal prototype only (not redistributable)
+mini/assets/_private/
