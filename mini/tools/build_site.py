@@ -3,7 +3,10 @@
 用法：python mini/tools/build_site.py   然后   vercel deploy mini/web-dist --prod
 """
 import shutil
+import sys
 from pathlib import Path
+
+sys.stdout.reconfigure(encoding="utf-8")  # Windows 控制台默认 cp1252，打印中文会报错
 
 MINI = Path(__file__).resolve().parents[1]
 OUT = MINI / "web-dist"

@@ -27,6 +27,8 @@
 导出按 `frames/<型号>/<风格>/` 分文件夹，默认风格再放一份在 `frames/<型号>/`；总览图 `sim/scenes_preview.png`。
 mono / glass / nano 画同一幅画的 1 位线稿；黑底是 OLED 不发光的物理事实，holo 黑色即透明。
 网站版：`python mini/tools/build_site.py` 生成 `mini/web-dist/`（已 gitignore），再 `vercel deploy mini/web-dist --prod`。
+线上地址 https://web-dist-mu-one.vercel.app （项目 web-dist）。本机 Node 22.18 走 7897 代理会 TLS 断开，
+部署时先清掉 `HTTPS_PROXY`/`HTTP_PROXY` 再跑 vercel（开着 Clash TUN 时直连能通）。
 测试：`test_scenes.py`。
 实时审批显示中枢公开的命令摘要，最多 240 个字符，源命令较长时可能不完整。
 实时会话时长从最后一次中枢更新估算。
