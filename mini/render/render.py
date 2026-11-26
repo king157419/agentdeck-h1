@@ -26,8 +26,11 @@ MINI = HERE.parent
 OUT = HERE / "out"
 MM = 0.001
 
-DEFAULT_PLA = {"holo": "black"}
-PLA_COLORS = {"white": (0.80, 0.79, 0.75), "black": (0.035, 0.036, 0.04), "grey": (0.32, 0.33, 0.34)}
+# 外壳颜色（线性 RGB）。默认燕麦色、全息款炭灰：都是低饱和、不刺眼的颜色（用户 2026-11-25 嫌对比太强）。
+DEFAULT_PLA = {"holo": "charcoal"}
+PLA_COLORS = {"oat": (0.58, 0.53, 0.45), "sage": (0.38, 0.45, 0.37), "warm_grey": (0.44, 0.42, 0.38),
+              "charcoal": (0.075, 0.075, 0.08), "white": (0.80, 0.79, 0.75), "black": (0.035, 0.036, 0.04)}
+WEB = HERE / "glb"
 
 
 # ---------- 场景和渲染设置 ----------
@@ -73,7 +76,8 @@ def setup_cycles(scene, samples, width, height):
     scene.render.resolution_percentage = 100
     scene.render.film_transparent = False
     scene.view_settings.view_transform = "AgX"
-    for look in ("AgX - Medium High Contrast", "AgX - Base Contrast", "None"):
+    scene.view_settings.exposure = -0.3
+    for look in ("AgX - Base Contrast", "None"):
         try:
             scene.view_settings.look = look
             break
@@ -83,7 +87,7 @@ def setup_cycles(scene, samples, width, height):
     scene.render.image_settings.color_mode = "RGB"
 
 
-def setup_world(scene, strength=0.32, rotation_deg=120):
+def setup_world(scene, strength=0.4, rotation_deg=120):
     world = bpy.data.worlds.new("studio")
     scene.world = world
     world.use_nodes = True
@@ -228,6 +232,7 @@ def screen_material(image_path, kind, pixel_color=None, strength=3.0, black_leve
     bsdf.inputs["Base Color"].default_value = (0.004, 0.004, 0.005, 1.0)
     bsdf.inputs["Roughness"].default_value = 0.04
     bsdf.inputs["IOR"].default_value = 1.52
+    bsdf.inputs["Specular IOR Level"].default_value = 0.12  # 屏幕玻璃带减反膜：反光弱，亮的房间里屏幕也不发灰
     bsdf.inputs["Emission Strength"].default_value = strength
     links.new(color_out, bsdf.inputs["Emission Color"])
     return material
@@ -271,9 +276,9 @@ def wood_material():
     noise.inputs["Distortion"].default_value = 1.6
     ramp = nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.35
-    ramp.color_ramp.elements[0].color = (0.10, 0.052, 0.026, 1.0)
+    ramp.color_ramp.elements[0].color = (0.22, 0.155, 0.10, 1.0)
     ramp.color_ramp.elements[1].position = 0.72
-    ramp.color_ramp.elements[1].color = (0.26, 0.14, 0.07, 1.0)
+    ramp.color_ramp.elements[1].color = (0.30, 0.215, 0.14, 1.0)
     fine = nodes.new("ShaderNodeTexNoise")
     fine.inputs["Scale"].default_value = 2600.0
     bump = nodes.new("ShaderNodeBump")
@@ -284,8 +289,8 @@ def wood_material():
     links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
     links.new(fine.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    bsdf.inputs["Roughness"].default_value = 0.42
-    bsdf.inputs["Coat Weight"].default_value = 0.25
+    bsdf.inputs["Roughness"].default_value = 0.5
+    bsdf.inputs["Coat Weight"].default_value = 0.1
     bsdf.inputs["Coat Roughness"].default_value = 0.18
     return material
 
@@ -306,8 +311,8 @@ def import_stl(path, material, smooth_deg=35):
     return obj
 
 
-def quad(name, center, normal, up, width, height, material):
-    """一块带 UV 的矩形面片，法线 = normal，图片的上方 = up。"""
+def quad(name, center, normal, up, width, height, material, flip_u=False):
+    """一块带 UV 的矩形面片，法线 = normal，图片的上方 = up。flip_u：画面左右翻。"""
     c, n, u = Vector(center), Vector(normal).normalized(), Vector(up).normalized()
     r = u.cross(n).normalized()
     hw, hh = width / 2, height / 2
@@ -315,7 +320,8 @@ def quad(name, center, normal, up, width, height, material):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(p) for p in corners], [], [(0, 1, 2, 3)])
     uv = mesh.uv_layers.new(name="UVMap")
-    for loop, value in zip(mesh.loops, [(0, 0), (1, 0), (1, 1), (0, 1)]):
+    uvs = [(1, 0), (0, 0), (0, 1), (1, 1)] if flip_u else [(0, 0), (1, 0), (1, 1), (0, 1)]
+    for loop, value in zip(mesh.loops, uvs):
         uv.data[loop.index].uv = value
     mesh.materials.append(material)
     obj = bpy.data.objects.new(name, mesh)
@@ -383,7 +389,7 @@ def coin(location, rotation_deg=0.0):
     return obj
 
 
-def usb_cable(port, direction, length=0.16, color=(0.03, 0.03, 0.035)):
+def usb_cable(port, direction, length=0.16, color=(0.42, 0.42, 0.40)):
     """USB-C 线：插头外壳顶在开孔外面，线先顺着插头方向伸出，再弯下去落到桌面上，往远处走。"""
     p = Vector(port) * MM
     d = Vector(direction).normalized()
@@ -488,7 +494,42 @@ def part_materials():
     }
 
 
-def build_variant(key, scene_name, pla):
+def web_screen_material(key, scene_name, glow=False, one_sided=False):
+    """网页 3D 的屏幕：发光贴图（最近邻采样，像素是硬边的）。画面用网页那套“人眼看到的样子”（view_*.png）：
+    透明屏 / 棱镜里的像不亮的地方是透明的（glow=True 时走透明混合）。one_sided：只从正面看得见。"""
+    material, tree, bsdf = new_material(f"web_screen_{key}_{'glow' if glow else 'solid'}")
+    nodes, links = tree.nodes, tree.links
+    texture = nodes.new("ShaderNodeTexImage")
+    texture.image = bpy.data.images.load(str(MINI / "sim" / "frames" / key / f"view_{scene_name}.png"))
+    texture.interpolation = "Closest"
+    texture.extension = "CLIP"
+    bsdf.inputs["Base Color"].default_value = (0.0, 0.0, 0.0, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.08
+    bsdf.inputs["Emission Strength"].default_value = 1.0
+    links.new(texture.outputs["Color"], bsdf.inputs["Emission Color"])
+    if glow:
+        links.new(texture.outputs["Alpha"], bsdf.inputs["Alpha"])
+        material.surface_render_method = "BLENDED"
+    material.use_backface_culling = one_sided
+    return material
+
+
+def tidy_mesh(obj):
+    """CAD 导出的三角面合并共点、平面上的碎三角融成大面，网页文件小很多，形状不变。"""
+    bpy.context.view_layer.objects.active = obj
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=0.000001)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    modifier = obj.modifiers.new("planar", "DECIMATE")
+    modifier.decimate_type = "DISSOLVE"
+    modifier.angle_limit = math.radians(0.5)
+    if "pads" in obj.name:  # 焊盘是一圈圈小圆环，面数多但网页上几乎看不见
+        collapse = obj.modifiers.new("collapse", "DECIMATE")
+        collapse.ratio = 0.25
+
+
+def build_variant(key, scene_name, pla, web=False):
     variants = json.loads((MINI / "variants.json").read_text(encoding="utf-8"))
     v = variants[key]
     info = json.loads((MINI / "hw" / key / "case.json").read_text(encoding="utf-8"))
@@ -498,7 +539,8 @@ def build_variant(key, scene_name, pla):
     def pla_for(part):
         axis = tuple(part.get("print_axis", (0, 0, 1)))
         if axis not in pla_cache:
-            pla_cache[axis] = pla_material(PLA_COLORS[pla], axis)
+            pla_cache[axis] = (principled(f"PLA_{pla}", PLA_COLORS[pla], roughness=0.62) if web
+                               else pla_material(PLA_COLORS[pla], axis))
         return pla_cache[axis]
 
     case_objects = [import_stl(hw / part["file"], pla_for(part)) for part in info["parts"]]
@@ -510,6 +552,30 @@ def build_variant(key, scene_name, pla):
     s = info["screen"]
     frame = MINI / "sim" / "frames" / key / f"{scene_name}.png"
     pixel = v.get("pixel_color") or None
+    if web:
+        if s["display"] == "holo":
+            panel = s["panel"]
+            quad("screen_panel", [x * MM for x in panel["center"]], panel["normal"], panel["up"],
+                 s["width"] * MM, s["height"] * MM, web_screen_material(key, scene_name), flip_u=True)
+            # 棱镜里那个“浮起来的像”：竖在棱镜中间，只从正面看得见（真实的虚像也只有正面看得到）。
+            quad("screen", [x * MM for x in s["center"]], s["normal"], s["up"], s["width"] * MM, s["height"] * MM,
+                 web_screen_material(key, scene_name, glow=True, one_sided=True))
+        elif s.get("round"):
+            disc("screen", [x * MM for x in s["center"]], s["normal"], s["up"], s["width"] * MM,
+                 web_screen_material(key, scene_name))
+        else:
+            quad("screen", [x * MM for x in s["center"]], s["normal"], s["up"], s["width"] * MM, s["height"] * MM,
+                 web_screen_material(key, scene_name, glow=s["display"] == "glass"))
+        # 网页里“透射玻璃”背景是空的会算成一块白，也挡住棱镜里的像；换成淡淡的半透明玻璃。
+        glass = principled("web_glass", (0.80, 0.90, 0.94), roughness=0.04, **{"Alpha": 0.16})
+        glass.surface_render_method = "BLENDED"
+        glass.use_backface_culling = True
+        for obj in inner:
+            if obj.data.materials and obj.data.materials[0].name.startswith(("prism", "oled_glass")):
+                obj.data.materials[0] = glass
+        for obj in case_objects + inner:
+            tidy_mesh(obj)
+        return v, info, case_objects, inner
     if s["display"] == "holo":
         # 实体屏幕朝上躺在棱镜下面，显示镜像过的画面，人从前面看到的是棱镜对角线反射出来的像。
         panel = s["panel"]
@@ -583,15 +649,47 @@ def render(key, shot, scene_name, pla, fast):
         focus = Vector(s["prism"]["center"]) * MM if s["display"] == "holo" else focus
         camera(scene, target, max(half_h / 0.75, half_w / (1.5 * 0.72)), azimuth_deg=azimuth,
                elevation_deg=elevation, lens=85, fill=1.0, focus=focus, fstop=11)
-    key_light = area_light("key", (-0.22, -0.20, 0.30), center, 0.28, 6.0)
-    area_light("rim", (0.20, 0.24, 0.16), center, 0.20, 5.0, color=(0.92, 0.96, 1.0))
-    area_light("fill", (0.25, -0.22, 0.06), center, 0.30, 2.0)
+    key_light = area_light("key", (-0.22, -0.20, 0.30), center, 0.50, 4.2)
+    area_light("rim", (0.20, 0.24, 0.16), center, 0.30, 2.6, color=(0.95, 0.97, 1.0))
+    area_light("fill", (0.25, -0.22, 0.06), center, 0.45, 2.6)
     del key_light
     OUT.mkdir(parents=True, exist_ok=True)
     stem = f"{key}_{shot}_{scene_name}" + ("_fast" if fast else "")
     scene.render.filepath = str(OUT / f"{stem}.png")
     bpy.ops.render.render(write_still=True)
     print(f"RENDERED {stem}.png", flush=True)
+
+
+def export_glb(key, scene_name, pla):
+    """网页 3D 用的 GLB：外壳 + 内部零件 + 屏幕，不带桌面、硬币和线。"""
+    reset()
+    build_variant(key, scene_name, pla, web=True)
+    WEB.mkdir(parents=True, exist_ok=True)
+    path = WEB / f"{key}.glb"
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_apply=True, export_yup=True,
+                              export_cameras=False, export_lights=False, export_image_format="AUTO")
+    patch_glb_samplers(path)
+    # 网页发布不认 .glb：再存一份 base64 的 JSON，网页里解回 GLB 交给 model-viewer。
+    import base64
+    path.with_suffix(".glb.json").write_text(json.dumps({"glb": base64.b64encode(path.read_bytes()).decode("ascii")}),
+                                             encoding="utf-8")
+    print(f"EXPORTED {path.name} {path.stat().st_size // 1024} KB", flush=True)
+
+
+def patch_glb_samplers(path):
+    """屏幕贴图：放大时最近邻（像素边缘是硬的），缩小时三线性过滤（远看不闪）。Blender 只会导出两头都是最近邻。"""
+    import struct
+    data = path.read_bytes()
+    json_len = struct.unpack_from("<I", data, 12)[0]
+    gltf = json.loads(data[20:20 + json_len])
+    for sampler in gltf.get("samplers", []):
+        if sampler.get("magFilter") == 9728:
+            sampler["minFilter"] = 9987
+    text = json.dumps(gltf, separators=(",", ":")).encode("utf-8")
+    text += b" " * (-len(text) % 4)
+    rest = data[20 + json_len:]
+    header = struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(text) + len(rest))
+    path.write_bytes(header + struct.pack("<II", len(text), 0x4E4F534A) + text + rest)
 
 
 def main():
@@ -603,11 +701,16 @@ def main():
     parser.add_argument("--scene", default="busy")
     parser.add_argument("--pla", choices=sorted(PLA_COLORS), help="外壳颜色，不填按每款默认")
     parser.add_argument("--fast", action="store_true")
+    parser.add_argument("--glb", action="store_true", help="导出网页 3D 用的 GLB，不渲染")
     args = parser.parse_args(argv)
     variants = json.loads((MINI / "variants.json").read_text(encoding="utf-8"))
     keys = list(variants) if args.all else [args.variant]
     for key in keys:
-        render(key, args.shot, args.scene, args.pla or DEFAULT_PLA.get(key, "white"), args.fast)
+        pla = args.pla or DEFAULT_PLA.get(key, "oat")
+        if args.glb:
+            export_glb(key, args.scene, pla)
+        else:
+            render(key, args.shot, args.scene, pla, args.fast)
 
 
 main()

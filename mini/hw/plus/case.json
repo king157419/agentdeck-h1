@@ -14,12 +14,12 @@
       ],
       "size_mm": [
         40.7,
-        35.5,
-        67.5
+        36.5,
+        68.4
       ],
-      "volume_cm3": 14.43,
-      "grams": 17.9,
-      "print_h": 0.8
+      "volume_cm3": 15.02,
+      "grams": 18.6,
+      "print_h": 0.83
     },
     {
       "name": "back",
@@ -34,11 +34,11 @@
       "size_mm": [
         36.7,
         1.8,
-        60.8
+        61.8
       ],
-      "volume_cm3": 3.85,
-      "grams": 4.8,
-      "print_h": 0.21
+      "volume_cm3": 3.91,
+      "grams": 4.9,
+      "print_h": 0.22
     }
   ],
   "visual": [
@@ -118,8 +118,8 @@
   "screen": {
     "center": [
       0.0,
-      9.378,
-      31.213
+      9.634,
+      32.168
     ],
     "normal": [
       0,
@@ -138,7 +138,7 @@
   "usb": {
     "center": [
       0,
-      34.793,
+      35.777,
       7.93
     ],
     "dir": [
@@ -149,17 +149,17 @@
   },
   "overall_mm": [
     40.7,
-    35.5,
-    67.5
+    36.5,
+    68.4
   ],
   "print_total": {
-    "grams": 22.7,
-    "hours": 1.02,
+    "grams": 23.5,
+    "hours": 1.05,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [
     "模块总厚（图纸没标）"
   ],
   "settings": "PLA，0.2mm 层高，3 圈壁，15% 填充；屏窗和孔位按 0.3mm 间隙留好",
-  "dims_source": "lcdwiki 中景园 MSP2008 尺寸图；厚度按同家圆屏图纸估"
+  "dims_source": "lcdwiki MSP2008 尺寸图 + 屏规格书（面板厚 2.45）；PCB 厚度、背面元件高度是估计"
 }

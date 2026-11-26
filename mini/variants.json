@@ -86,6 +86,10 @@
       "measure": [
         "一体板长宽厚（含 USB 口），确认是 USB-C 款",
         "OLED 可视区离板子前边（USB 对面那头）的距离"
+      ],
+      "estimated": [
+        "oled_from_front",
+        "board"
       ]
     }
   },
@@ -245,6 +249,12 @@
       "measure": [
         "模块 PCB 长宽、四个孔的间距（I2C 4 针版有的没孔或更小）",
         "玻璃宽度"
+      ],
+      "estimated": [
+        "glass_t",
+        "tape_t",
+        "pcb_t",
+        "parts_t"
       ]
     }
   },
@@ -390,18 +400,22 @@
         27.22,
         1.25
       ],
-      "active_from_bottom": 7.6,
+      "active_from_bottom": 6.71,
       "opaque_strip_mm": 2.19,
       "adapter": [
         41.0,
         22.5,
         1.6
       ],
-      "dims_source": "Waveshare 文字规格（玻璃 42.04×27.22，有效区 35.05×17.54）；有效区位置按同外形 Winstar 屏推算；转接板按 Waveshare 款 41×22.5",
+      "dims_source": "Waveshare 1.51inch Transparent OLED 官方 STEP（玻璃 42.04×27.22×1.25、透明区、转接板 41×22.5×1.6 和孔位）；不透明条的位置是推算",
       "measure": [
         "转接板长宽（Waveshare 款 41×22.5，DFRobot 款 18×28）",
         "最下面一行像素离玻璃下沿（排线那边）的距离",
         "排线长度"
+      ],
+      "fpc_w": 12.5,
+      "estimated": [
+        "active_from_bottom"
       ]
     }
   },
@@ -569,7 +583,7 @@
       ],
       "glass_offset": 0.0,
       "active_offset": -1.55,
-      "glass_t": 1.5,
+      "glass_t": 1.9,
       "tape_t": 0.3,
       "pcb_t": 1.6,
       "parts_t": 1.1,
@@ -581,10 +595,15 @@
         ]
       },
       "header_pins": 8,
-      "dims_source": "lcdwiki 中景园 MSP1541 尺寸图（8 针带 CS）；厚度按同家圆屏图纸估",
+      "dims_source": "lcdwiki MSP1541 尺寸图 + 屏规格书（面板厚 1.9）；PCB 厚度、背面元件高度是估计",
       "measure": [
         "模块总厚（图纸没标）",
         "确认买到的是 32×43.72 这一款（还有 31×39 的小板）"
+      ],
+      "estimated": [
+        "tape_t",
+        "pcb_t",
+        "parts_t"
       ]
     }
   },
@@ -752,7 +771,7 @@
       ],
       "glass_offset": 0.0,
       "active_offset": -2.7,
-      "glass_t": 1.5,
+      "glass_t": 2.45,
       "tape_t": 0.3,
       "pcb_t": 1.6,
       "parts_t": 1.1,
@@ -764,9 +783,14 @@
         ]
       },
       "header_pins": 8,
-      "dims_source": "lcdwiki 中景园 MSP2008 尺寸图；厚度按同家圆屏图纸估",
+      "dims_source": "lcdwiki MSP2008 尺寸图 + 屏规格书（面板厚 2.45）；PCB 厚度、背面元件高度是估计",
       "measure": [
         "模块总厚（图纸没标）"
+      ],
+      "estimated": [
+        "tape_t",
+        "pcb_t",
+        "parts_t"
       ]
     }
   },
@@ -941,10 +965,15 @@
         ]
       },
       "header_pins": 7,
-      "dims_source": "lcdwiki 1.3inch IPS（7 针）尺寸图；玻璃宽 26.1 按图缩放；棱镜 25.4 ±0.1~0.25",
+      "dims_source": "lcdwiki 1.3inch IPS 尺寸图 + TFT1301 规格书（面板厚 1.5）；PCB 厚度、背面元件高度是估计",
       "measure": [
         "模块总厚（图纸没标）",
         "棱镜实际边长、分光面的对角线方向"
+      ],
+      "estimated": [
+        "tape_t",
+        "pcb_t",
+        "parts_t"
       ]
     }
   },
@@ -1112,6 +1141,11 @@
       "dims_source": "lcdwiki 中景园 MSP1281 尺寸图（含厚度分项）",
       "measure": [
         "确认买到的是带尾巴的 MSP1281 款（Waveshare 款是 40.4×37.5 的另一种形状）"
+      ],
+      "estimated": [
+        "tape_t",
+        "pcb_t",
+        "parts_t"
       ]
     }
   }

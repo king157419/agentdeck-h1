@@ -254,7 +254,12 @@ def wedge(v, c):
     gw, gh = c["module_glass"]
     floor_t = MAGNET[1] + 0.6
     W = pcb_w + 2 * (WALL + CLR)
-    H = floor_t + CLR + pcb_h * math.cos(t) + WALL + 2.5
+    # 模块下沿离前面板底边多远（沿前面板量）。前面板后仰，模块越往里越低，
+    # 最低的是 PCB 背面那条下沿（再加 0.1 焊点），它要离底板顶面留 CLR，不然会扎进底板。
+    d_back = WALL - LIP + glass_t + tape_t + pcb_t + 0.1
+    u_mod = max((floor_t + WALL * math.sin(t)) / math.cos(t) + CLR,
+                (floor_t + CLR + d_back * math.sin(t)) / math.cos(t))
+    H = (u_mod + pcb_h) * math.cos(t) + WALL * (1 - math.sin(t)) + 2.5
     board_top = floor_t + 1.5 + BOARD["pcb"] + BOARD["parts"]
     module_back = (WALL - LIP + stack + 0.5) / math.cos(t) + board_top * math.tan(t) + 1
     D = max(module_back + BOARD["l"] + BOARD["usb_out"] + WALL, H * math.tan(t) + 12)
@@ -291,8 +296,7 @@ def wedge(v, c):
     def face(u, depth=0.0, x=0.0):
         return (x, u * math.sin(t) + depth * math.cos(t), u * math.cos(t) - depth * math.sin(t))
 
-    u_bottom = (floor_t + WALL * math.sin(t)) / math.cos(t)
-    u_pcb = u_bottom + CLR + pcb_h / 2
+    u_pcb = u_mod + pcb_h / 2
     u_active = u_pcb + c["active_offset"]
     u_glass = u_pcb + c.get("glass_offset", 0.0)
     shell = shell.cut(bevel_window(face(u_active), n, aw + 1.0, ah + 1.0, WALL - LIP))
@@ -324,63 +328,68 @@ def wedge(v, c):
     usb = {"center": (0, usb_face, usb_z), "dir": (0, 1, 0)}
     parts = [("shell", shell, "底面朝下直接打，前面板后仰 15°，不用支撑；屏窗上沿是桥接", (0, 0, 1)),
              ("back", back, "平放，外面朝下", (0, 1, 0))]
-    return parts, inside, screen, usb
+    return parts, inside, screen, usb, outer
 
 
 def pebble(v, c):
-    """nano：躺在桌上的小斜块，顶面朝你倾斜。一体板从后面的开口滑进去，
-    贴着顶面躺在两条侧边托条上，USB 口正好露在后面开口里，线直接插。一个零件，不用螺丝。"""
+    """nano：躺在桌上的小斜块，顶面朝你倾斜。一体板从后面的口滑进去，贴着顶面躺在两条侧边托条上。
+    后面和顶面垂直（和板子同一个方向），USB-C 口和后面平齐，线顺着板子的方向直接插。一个零件，不用螺丝。"""
     a = math.radians(c.get("tilt_deg", 20))
     bw, bl, bt = c["board"]
     aw, ah = c["oled_active"]
     W = bw + 2 * (WALL + CLR)
-    top_len = bl + CLR + WALL + WALL / math.cos(a)
-    L = top_len * math.cos(a)
-    h_front = WALL + bt / math.cos(a) + 1.8 + 1.0  # 前端：顶皮 + 板厚 + 托条 + 底皮
-    h_back = h_front + L * math.tan(a)
-    profile = [(0, 0), (L, 0), (L, h_back), (0, h_front)]
-    outer = cq.Workplane("YZ").polyline(profile).close().extrude(W).translate((-W / 2, 0, 0))
-    outer = outer.edges(near((0, 0, h_front))).fillet(2.0)
-    outer = outer.edges(near((0, L, h_back))).fillet(1.0)
-    outer = outer.edges(near((0, 0, 0))).fillet(0.8)
-    outer = outer.edges(near((0, L, 0))).fillet(0.8)
-    outer = outer.faces("<X or >X").edges().fillet(1.0)
-    inner = (cq.Workplane("YZ").polyline(profile).close().offset2D(-WALL)
-             .extrude(W - 2 * WALL).translate((-W / 2 + WALL, 0, 0)))
-    shell = outer.cut(inner)
-
     n = (0, -math.sin(a), math.cos(a))        # 顶面外法线
     along = (0, math.cos(a), math.sin(a))     # 沿顶面往后
+    h_front = WALL + bt / math.cos(a) + 1.8 + 1.0  # 前端：顶皮 + 板厚 + 托条 + 底皮
 
     def top(s, depth=0.0):  # 顶面上离前沿 s 的点，再往里 depth
         return (0, s * along[1] - depth * n[1], h_front + s * along[2] - depth * n[2])
 
     s0 = WALL / math.cos(a) + CLR          # 板子前沿（顶在前壁上）
     s_mid = s0 + bl / 2
+    usb_s = s0 + bl + 1.0                  # USB-C 母座口（比板边多伸出 1.0）
+    top_len = usb_s + 0.2                  # 后面在母座口外 0.2：口和后面平齐，线头不用伸进壳里
+    _, y_back, z_back = top(top_len)
+    y_floor = y_back + z_back * math.tan(a)   # 后面和顶面垂直，往下会往后伸
+    profile = [(0, 0), (y_floor, 0), (y_back, z_back), (0, h_front)]
+    outer = cq.Workplane("YZ").polyline(profile).close().extrude(W).translate((-W / 2, 0, 0))
+    outer = outer.edges(near((0, 0, h_front))).fillet(2.0)
+    outer = outer.edges(near((0, y_back, z_back))).fillet(1.0)
+    outer = outer.edges(near((0, 0, 0))).fillet(0.8)
+    outer = outer.edges(near((0, y_floor, 0))).fillet(0.8)
+    outer = outer.faces("<X or >X").edges().fillet(1.0)
+    inner = (cq.Workplane("YZ").polyline(profile).close().offset2D(-WALL)
+             .extrude(W - 2 * WALL).translate((-W / 2 + WALL, 0, 0)))
+    shell = outer.cut(inner)
+    # 托条：顶面正好托住 PCB 底面。
     for sx in (-1, 1):
         inner_wall = W / 2 - WALL
         ledge_w = inner_wall - (bw / 2 - 1.5)
-        ledge = (cq.Workplane(cq.Plane(top(s_mid, WALL + bt + CLR), (1, 0, 0), n))
+        ledge = (cq.Workplane(cq.Plane(top(s_mid, WALL + bt), (1, 0, 0), n))
                  .center(sx * (inner_wall - ledge_w / 2), 0).rect(ledge_w, bl + 4).extrude(-1.8))
         shell = shell.union(ledge.intersect(outer))
-    z_top = top(top_len, WALL)[2] + 0.4
-    z_bottom = z_top - bt / math.cos(a) - 0.8
-    shell = shell.cut(box(-(bw / 2 + CLR), bw / 2 + CLR, L - WALL - 0.5, L + 1, z_bottom, z_top))
+    # 装板子的口：顺着顶面方向穿过后壁，截面 = 板宽 + 间隙 × 板子连元件的厚度。
+    slot = (cq.Workplane(cq.Plane(top(top_len - WALL - 1.0, WALL + (bt + CLR) / 2), (1, 0, 0), along))
+            .rect(bw + 2 * CLR, bt + CLR).extrude(WALL + 2.0))
+    shell = shell.cut(slot)
     # 屏窗：OLED 比 USB 座矮，窗口有点深，外口倒角大一点。
     s_active = s0 + c.get("oled_from_front", 3.0) + ah / 2
     oled_depth = WALL + bt - 1.0 - 1.23
-    shell = shell.cut(bevel_window(top(s_active), n, aw + 0.6, ah + 0.6, oled_depth, chamfer=0.9, xdir=(1, 0, 0)))
+    # OLED 在顶面下面 4mm 左右：窗口外口做成大喇叭口（倒角 2.2），斜着看也不挡画面。
+    shell = shell.cut(bevel_window(top(s_active), n, aw + 0.6, ah + 0.6, oled_depth, chamfer=min(2.2, oled_depth - 0.8),
+                                   xdir=(1, 0, 0)))
+    y_mag = y_floor - WALL - 8.0
     for sx in (-1, 1):
-        shell = shell.union(box(sx * 6 - 4.5, sx * 6 + 4.5, L - WALL - 12, L - WALL - 3, 0, MAGNET[1] + 0.8))
-    shell = magnets_from_bottom(shell, [(sx * 6, L - WALL - 7.5) for sx in (-1, 1)])
+        shell = shell.union(box(sx * 6 - 4.5, sx * 6 + 4.5, y_mag - 4.5, y_mag + 4.5, 0, MAGNET[1] + 0.8)
+                            .intersect(outer))
+    shell = magnets_from_bottom(shell, [(sx * 6, y_mag) for sx in (-1, 1)])
 
     inside = tagged(c3_oled_board(c), top(s_mid, WALL + bt), along, n)
     screen = {"center": top(s_active, oled_depth - 0.02), "normal": n, "up": along,
               "width": aw, "height": ah, "display": "surface"}
-    usb_face = top(s0 + bl + 1.0, WALL + bt - 1.0 - USB_SHELL[1] / 2)
-    usb = {"center": usb_face, "dir": along}
+    usb = {"center": top(usb_s, WALL + bt - 1.0 - USB_SHELL[1] / 2), "dir": along}
     parts = [("shell", shell, "侧放打印（左侧面贴床）：外形是侧面轮廓拉出来的，不用支撑；屏窗是一小段桥接", (1, 0, 0))]
-    return parts, inside, screen, usb
+    return parts, inside, screen, usb, outer
 
 
 def glass_stand(v, c):
@@ -424,7 +433,9 @@ def glass_stand(v, c):
 
     glass_z0 = H - seat
     glass = box(-gw / 2, gw / 2, slot_y - gt / 2, slot_y + gt / 2, glass_z0, glass_z0 + gh)
-    fpc = box(-6, 6, slot_y - 0.06, slot_y + 0.06, adapter_z + at_, glass_z0 + 0.5)
+    # 排线从连接器顶上出来（插在连接器里那一截不画，免得和连接器重叠）。
+    fw = c.get("fpc_w", 12.0) / 2
+    fpc = box(-fw, fw, slot_y - 0.06, slot_y + 0.06, adapter_z + at_ + 1.2, glass_z0 + 0.5)
     adapter = box(-aw_ / 2, aw_ / 2, -ad_ / 2, ad_ / 2, adapter_z, adapter_z + at_)
     conn = box(-7, 7, slot_y - 2.5, slot_y + 2.5, adapter_z + at_, adapter_z + at_ + 1.2)
     inside = [("oled_glass", glass, "oled_glass"), ("oled_fpc", fpc, "fpc"), ("adapter_pcb", adapter, "pcb_blue"),
@@ -436,7 +447,7 @@ def glass_stand(v, c):
     usb = {"center": (usb_face_x, 0, usb_z), "dir": (1, 0, 0)}
     parts = [("base", shell, "倒过来打（顶面贴床），玻璃缝朝下，不用支撑", (0, 0, 1)),
              ("plate", plate, "平放，垫条朝上", (0, 0, 1))]
-    return parts, inside, screen, usb
+    return parts, inside, screen, usb, outer
 
 
 def holo_cube(v, c):
@@ -480,7 +491,7 @@ def holo_cube(v, c):
     usb = {"center": (0, usb_face, usb_z), "dir": (0, 1, 0)}
     parts = [("base", shell, "倒过来打（顶面贴床），棱镜座朝下，不用支撑", (0, 0, 1)),
              ("plate", plate, "平放，垫条朝上", (0, 0, 1))]
-    return parts, inside, screen, usb
+    return parts, inside, screen, usb, outer
 
 
 def round_puck(v, c):
@@ -543,6 +554,8 @@ def round_puck(v, c):
     tail_slot = tilt_up(box(-(tw / 2 + CLR), tw / 2 + CLR, WALL - LIP, T - 1.6, tail_bottom - 12, -R + WALL + 4))
     shell = shell.cut(tail_slot.translate((0, 0, lift)).intersect(
         box(-fw, fw, fy0 + WALL, fy1, floor_t + 0.2, foot_h + 30)))
+    # 后盖从圆盘背后装进去：圆盘下半截埋在底座里，盖子那一圈（连同往后的装入路径）要从底座里让出来。
+    shell = shell.cut(tilt_up(disc(R - WALL, T - 1.6 - 0.01, T + 12)).translate((0, 0, lift)))
     for x in (-hx, hx):
         stand = (cq.Workplane("XZ").workplane(offset=-(WALL - 0.2)).center(x, hy).circle(1.8).extrude(-(pcb_front - WALL + 0.2)))
         pin = cq.Workplane("XZ").workplane(offset=-pcb_front).center(x, hy).circle(0.88).extrude(-(pcb_t + 0.4))
@@ -574,7 +587,8 @@ def round_puck(v, c):
     parts = [("shell", shell, "底座朝下直接打；圆窗上沿有一段悬空，可以加一点支撑或接受轻微下垂", (0, 0, 1)),
              ("cover", cover, "平放", n),
              ("plate", plate, "平放，垫条朝上", (0, 0, 1))]
-    return parts, inside, screen, usb
+    envelope = tilt_up(disc(R, 0, T)).translate((0, 0, lift)).union(foot)
+    return parts, inside, screen, usb, envelope
 
 
 FAMILIES = {"wedge": wedge, "pebble": pebble, "glass_stand": glass_stand,
@@ -617,7 +631,11 @@ def rounded(value):
 
 def build(key, variant):
     c = variant["case"]
-    parts, inside, screen, usb = FAMILIES[c["family"]](variant, c)
+    parts, inside, screen, usb, envelope = FAMILIES[c["family"]](variant, c)
+    from check_fit import find_clashes
+    clashes = find_clashes(c["family"], parts, inside, envelope)
+    if clashes:
+        raise SystemExit(f"{key} 有穿模，先修好再出图：" + "；".join(f"{h['a']}×{h['b']} {h['mm3']}mm³" for h in clashes))
     out = HERE / key
     out.mkdir(parents=True, exist_ok=True)
     for old in list(out.glob("vis_*.stl")) + list(out.glob("vis_*.mesh.json")):

@@ -14,12 +14,12 @@
       ],
       "size_mm": [
         22.2,
-        25.9,
-        18.4
+        31.7,
+        18.3
       ],
-      "volume_cm3": 3.68,
-      "grams": 4.6,
-      "print_h": 0.2
+      "volume_cm3": 4.07,
+      "grams": 5.0,
+      "print_h": 0.23
     }
   ],
   "visual": [
@@ -90,12 +90,12 @@
   },
   "overall_mm": [
     22.2,
-    25.9,
-    18.4
+    31.7,
+    18.3
   ],
   "print_total": {
-    "grams": 4.6,
-    "hours": 0.2,
+    "grams": 5.0,
+    "hours": 0.23,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [

@@ -1,0 +1,58 @@
+{
+  "_meta": {
+    "date": "2026-11-25",
+    "units": "mm",
+    "note": "Values marked 未找到 were not found in any source. STEP values were read with cadquery/OCP from the vendor file (bbox + planar faces); coordinates below are re-expressed relative to glass/PCB edges.",
+    "previous": "2026-11-25-module-dims.json"
+  },
+  "transparent_oled_1_51_ssd1309": {
+    "glass": {"w": 42.04, "h": 27.22, "thickness": 1.25, "source_url": "https://files.waveshare.com/wiki/1.51inch%20Transparent%20OLED/1.51inch_Transparent_OLED_3D_file%20.zip (1_51inch-transparent-oled_asm.stp, QLED solid bbox 27.22 x 42.04 x 1.25)", "source_type": "STEP", "confidence": "high", "notes": "Matches earlier text spec 42.04x27.22 (also TME/Raystar REX012856A datasheet value). Glass underside is flat; a stepped ledge 4.19 wide on the FPC side has top at 0.85 above bottom instead of 1.25."},
+    "glass_ledge_fpc_side": {"width_along_h": 4.19, "thickness": 0.85, "source_type": "STEP", "confidence": "medium", "notes": "FPC-side strip of the glass is thinner (z 1.0..1.85 vs full 1.0..2.25). Probably the bonding shelf."},
+    "active_area_transparent": {"w": 35.05, "h": 15.32, "source_url": "same STEP; also https://www.waveshare.com/wiki/1.51inch_Transparent_OLED (Display Size 35.05 x 15.32)", "source_type": "STEP", "confidence": "high", "notes": "STEP models it as a 0.02 mm recess face. Centred across the 42.04 width (3.50 each side)."},
+    "active_area_position": {"from_fpc_side_glass_edge_to_transparent_start": 8.9, "to_transparent_end": 24.22, "to_far_edge": 3.0, "side_margin": 3.5, "source_type": "STEP", "confidence": "high", "notes": "8.90 + 15.32 + 3.00 = 27.22. Earlier guess of 9.8 for transparent start is wrong by 0.9. The 2.19 opaque dot strip is NOT in the STEP; if it adjoins the transparent area on the FPC side the full 128x64 dot matrix would start at ~6.71 (inferred, low confidence). Our guess 7.6 for the opaque strip start is therefore 0.9 off if that inference holds."},
+    "fpc": {"width": 12.5, "length_from_glass_edge": 36.0, "thickness": [0.3, 0.4, 0.6], "centred_on_glass_width": true, "source_type": "STEP", "confidence": "medium", "notes": "FPC as modelled flat: 12.5 wide, 36.0 long from the glass edge to the tip, centred on the 42.04 width. Thickness 0.3 along most, 0.4 over the last 31.5, and 0.6 stiffener at the 4.5 mm tip. Pin count/pitch not in STEP (earlier research: 0.5 mm pitch, 18 pin)."},
+    "adapter_board": {"w": 41.0, "h": 22.5, "thickness": 1.6, "source_url": "same STEP (PCB solid bbox 41.014 x 22.514, z -1.6..0)", "source_type": "STEP", "confidence": "high", "notes": "Matches the Waveshare 41 x 22.5 guess. Thickness 1.6 confirmed."},
+    "adapter_mounting_holes": {"count": 4, "diameter": 3.0, "pcb_frame": "origin at left edge, y 3.743..26.257", "centres_from_left_edge": [11.0, 31.5], "centres_from_long_edge": [2.5, 2.5], "pitch_x": 20.5, "pitch_y": 17.5, "source_type": "STEP", "confidence": "high", "notes": "Holes at 2.5 from both long edges; x positions 11.0 and 31.5 from the 7-pin-connector end (9.5 from the FPC end)."},
+    "adapter_connectors": {
+      "ph2_0_7pin": {"size_xyz": [8.5, 18.0, 5.6], "position": "at the short edge x=0.19..8.7, y offset 2.16 from the edge on each side (centred on the 22.5 width), sits on PCB top", "height_above_pcb_top": 5.7, "source_type": "STEP", "confidence": "high", "notes": "Top at z=5.7 relative to PCB top face (z=0) incl. 0.1 standoff gap in model."},
+      "fpc_connector": {"size_xyz": [4.5, 16.1, 2.0], "position": "x 35.0..39.5 from PCB left end, 1.5 from the FPC-end edge, centred", "source_type": "STEP", "confidence": "high", "notes": "Tallest part on the opposite end, 2.0 above PCB top."},
+      "other_parts": "two small components, 4x4x1.2 at x 14.3..18.3, and 4.2x6.3x1.05 at x 24.95..29.15, both on the top side"
+    },
+    "total_stack_note": "PCB 1.6 + connector 5.6 above PCB top (all on the same side as the glass in the vendor model). FPC folds so glass sits above the PCB.",
+    "source_url": "https://www.waveshare.com/wiki/1.51inch_Transparent_OLED",
+    "source_type": "STEP (vendor 3D, downloaded 534 KB zip, parsed locally)",
+    "confidence": "high"
+  },
+  "esp32_s3_supermini": {
+    "pcb_LxW": {"value": "22.52 x 18 (most vendors) | 23.5 x 18 (espboards, CNX)", "source_url": "https://espboards.dev/esp32/esp32-s3-super-mini/ ; https://ardushop.ro/en/development-boards/2510-placa-de-dezvoltare-esp32-s3-super-mini-6427854038258.html", "source_type": "listing", "confidence": "medium", "notes": "Two figures in the wild; no vendor drawing. 23.5 may include the USB-C shell overhang (22.52 + ~1.0), which is consistent with an overhang of roughly 1 mm but not verified."},
+    "pcb_thickness": {"value": "未找到", "closest": "Mischianti: 1.0-1.2 for good boards, ~0.8 for cheap clones; Xirkit CAD envelope 1.6 is explicitly an assumption", "source_url": "https://mischianti.org/esp32-c3-super-mini-high-resolution-pinout-datasheet-and-specs/", "source_type": "forum", "confidence": "low"},
+    "total_height": {"value": "4.32 (Artofcircuits, without headers) | 7 (Sharvi, unclear)", "source_url": "https://artofcircuits.com/product/esp32-s3-supermini-wifi-bluetooth-5-le-development-board", "source_type": "listing", "confidence": "low", "notes": "4.32 is plausible: PCB ~1.0 + USB-C shell ~3.3."},
+    "usb_c_overhang_and_height": {"value": "未找到", "confidence": "low"},
+    "pads": {"value": "2.54 pitch, row spacing 15.24 (from KiCad community footprint); 18 castellated + 20 back pads per earlier pass", "source_url": "https://github.com/9veedz/esp32s3supermini", "source_type": "KiCad", "confidence": "low", "notes": "Community footprint is for a different layout: Edge.Cuts 21.3 x 23.73 with 15.24 row spacing and B+/B- pads; does not match 22.52x18, do not use for outline. Row spacing 15.24 consistent with our earlier guess."},
+    "mounting_holes": {"value": "none known", "confidence": "low"},
+    "tallest_components": "未找到",
+    "overall_confidence": "low"
+  },
+  "esp32_c3_042_oled_board": {
+    "variant_A_25x20.5": {
+      "pcb": {"w": 20.5, "l": 25.0, "source_url": "https://learn.lonelybinary.com/manuals/c3oled/what-you-are-holding", "source_type": "listing", "confidence": "medium", "notes": "Lonely Binary manual: 25 x 20.5, USB-C at one short end, antenna at the other; 16 holes, 8 per side at 2.54, rows 17.78 apart (also in manuals.plus AITRIP drawing summary per search snippet)."},
+      "total_thickness": {"value": 4.5, "source_url": "https://ifuturetech.org/product/esp32-c3-oled-development-board-with-0-42-inch-oled-module/", "source_type": "listing", "confidence": "low", "notes": "iFuture lists L25.0 x W20.5 x H4.5 including OLED (from search snippet; page not fetchable). Supports our 4.5 guess for this variant only."}
+    },
+    "variant_B_01space_23.5x18": {
+      "pcb": {"l": 23.5, "w": 18.0, "weight_g": 2.6, "source_url": "https://www.cnx-software.com/2022/05/17/esp32-c3-0-42lcd-is-a-tiny-wifi-ble-iot-board-with-0-42-inch-display-qwiic-connector/", "source_type": "listing", "confidence": "medium", "notes": "01Space GitHub repo has only a schematic PDF, no mechanical drawing: https://github.com/01Space/ESP32-C3-0.42LCD"}
+    },
+    "oled_glass_and_active": {"glass": "12.0 x 11.0 x 1.227", "active": "9.196 x 5.18", "source_url": "https://datasheet.sic-components.com/HP7240.pdf", "source_type": "datasheet", "confidence": "medium", "notes": "From the earlier pass; bare-panel datasheet, not verified to be the exact panel soldered on the board."},
+    "oled_position_on_pcb": "未找到",
+    "usb_c_overhang_height": "未找到",
+    "pcb_thickness": "未找到",
+    "component_heights": "未找到"
+  },
+  "ips_module_thickness": {
+    "1.54_MSP1541": {"panel_thickness_glass_plus_backlight": 1.90, "source_url": "https://www.lcdwiki.com/res/MSP1541/TFT1541-SPEC_V1.0.pdf", "source_type": "datasheet", "confidence": "high", "notes": "Vendor panel spec (QDtech): module size 31.52 x 35.10 x 1.90(D). This is the LCD+backlight panel; PCB and back parts not given. Our guess glass 1.5 + tape 0.3 = 1.8 is 0.1 low. FPC 0.30 +/-0.03 (FPC+PI)."},
+    "2.0_MSP2008": {"panel_thickness_glass_plus_backlight": 2.45, "source_url": "https://www.lcdwiki.com/res/MSP2008/QDTFT2009-SPEC_V1.0.pdf", "source_type": "datasheet", "confidence": "high", "notes": "Module size 36.00 x 51.80 x 2.45(max). Our 1.8 equivalent is 0.65 low."},
+    "1.3_7pin": {"panel_thickness_glass_plus_backlight": 1.5, "glass_lcd": "25.80 x 25.80", "polarizer": "25.50 x 25.40", "backlight_outline": "26.16 x 29.22", "active": "23.40 x 23.40", "active_from_end_opposite_fpc": 1.33, "source_url": "https://www.lcdwiki.com/res/MSP1308/TFT1301-SPEC.pdf ; https://cdn.shopify.com/s/files/1/0264/7629/files/DM-TFT13-377_Datasheet.pdf (same panel, drawing p5)", "source_type": "datasheet", "confidence": "high", "notes": "Glass width is 26.16 (backlight/outline), 25.80 LCD only: confirms the earlier 26.1 estimate. FPC bind strip beyond the glass: 29.22 outline incl. bonding. Panel thickness 1.5 max. Active area 1.33 from the end opposite the FPC; i.e. 23.4 in a 29.22 length leaves 4.49 on the FPC side (dy = -1.58 as before)."},
+    "1.28_MSP1281": {"panel_thickness": 1.5, "source_url": "https://www.lcdwiki.com/res/MSP1281/TFT1281-SPEC_V1.0.pdf", "source_type": "datasheet", "confidence": "high", "notes": "35.6 x 38.1 x 1.5(D); agrees with the drawing figure used earlier."},
+    "pcb_thickness_and_back_parts_all_modules": "未找到 (no vendor drawing gives PCB thickness or back component heights; keep 1.6 PCB / 1.1 parts as assumptions)",
+    "1.3_oled": "未找到 (thickness, PCB thickness not found)"
+  }
+}

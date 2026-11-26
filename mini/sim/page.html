@@ -3,31 +3,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
-<script type="importmap">
-{"imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-}}
-</script>
 <style>
 /* 布局：开头是一块带毫米网格的切割垫，7 块屏按真实大小摆在上面；下面是选中那款的详情、对比表、软件说明。 */
 :root {
-  --bg: #EDF0F3;
-  --surface: #FFFFFF;
-  --ink: #151A20;
-  --muted: #5B6672;
-  --line: #D3D9E0;
-  --accent: #2D5BFF;
-  --accent-ink: #FFFFFF;
-  --chip: #E5E9EE;
-  --mat: #D9E0E6;
-  --mat-minor: rgba(24, 44, 64, 0.07);
-  --mat-major: rgba(24, 44, 64, 0.16);
-  --bezel: #0B0F14;
-  --run: #22C55E;
-  --ask: #F59E0B;
-  --done: #3B82F6;
-  --err: #EF4444;
+  --bg: #F1EFEA;
+  --surface: #FAF9F6;
+  --ink: #2E2C28;
+  --muted: #77736B;
+  --line: #DFDBD3;
+  --accent: #5F7F72;
+  --accent-ink: #FAF9F6;
+  --chip: #E9E6DF;
+  --mat: #E3E0D8;
+  --mat-minor: rgba(60, 52, 40, 0.06);
+  --mat-major: rgba(60, 52, 40, 0.13);
+  --bezel: #1F2023;
+  --run: #86B08E;
+  --ask: #D2AA66;
+  --done: #879FC6;
+  --err: #CD857B;
   --font-display: "Space Grotesk", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
   --font-body: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", Consolas, "SF Mono", monospace;
@@ -35,16 +29,16 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0E1115; --surface: #161A20; --ink: #E6E9ED; --muted: #98A2AE; --line: #29303A;
-    --accent: #7D9BFF; --accent-ink: #0E1115; --chip: #222831; --mat: #1A1F26;
-    --mat-minor: rgba(255, 255, 255, 0.04); --mat-major: rgba(255, 255, 255, 0.09); --bezel: #05070A;
+    --bg: #1C1C1A; --surface: #242422; --ink: #E4E1DA; --muted: #A19D95; --line: #36352F;
+    --accent: #9DB8AA; --accent-ink: #1C1C1A; --chip: #2E2D2A; --mat: #282825;
+    --mat-minor: rgba(255, 250, 240, 0.04); --mat-major: rgba(255, 250, 240, 0.08); --bezel: #111112;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0E1115; --surface: #161A20; --ink: #E6E9ED; --muted: #98A2AE; --line: #29303A;
-  --accent: #7D9BFF; --accent-ink: #0E1115; --chip: #222831; --mat: #1A1F26;
-  --mat-minor: rgba(255, 255, 255, 0.04); --mat-major: rgba(255, 255, 255, 0.09); --bezel: #05070A;
+  --bg: #1C1C1A; --surface: #242422; --ink: #E4E1DA; --muted: #A19D95; --line: #36352F;
+    --accent: #9DB8AA; --accent-ink: #1C1C1A; --chip: #2E2D2A; --mat: #282825;
+    --mat-minor: rgba(255, 250, 240, 0.04); --mat-major: rgba(255, 250, 240, 0.08); --bezel: #111112;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -121,8 +115,14 @@ header.top .meta { font-size: 13px; color: var(--muted); text-align: right; }
 .detail-head .sub { color: var(--muted); }
 .viewer { position: relative; aspect-ratio: 4 / 3; width: 100%; max-width: 100%; border-radius: 12px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 40%, var(--surface), var(--chip)); border: 1px solid var(--line); }
-.viewer canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-.viewer .fallback { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.viewer model-viewer { display: block; width: 100%; height: 100%; background: transparent; --poster-color: transparent; }
+.viewer .fallback { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.drawings { display: flex; flex-direction: column; gap: 14px; }
+.drawings figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.drawings img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); background: #FBFAF7; }
+.drawings figcaption { font-size: 13px; color: var(--muted); }
+details.fold summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+details.fold[open] summary { margin-bottom: 8px; }
 .viewer .hint { position: absolute; left: 12px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
 .photo { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: var(--chip); }
@@ -247,7 +247,7 @@ footer { font-size: 13px; color: var(--muted); }
         <path class="arrow" d="M570,115 C600,115 600,168 626,168"></path>
       </svg>
     </div>
-    <div class="cmds" id="cmds"></div>
+    <details class="fold"><summary>动手时要用的命令（平时不用看）</summary><div class="cmds" id="cmds"></div></details>
   </section>
 
   <div class="checks">
@@ -258,6 +258,8 @@ footer { font-size: 13px; color: var(--muted); }
         <li>帧协议：固件用的那份 C++ 解码器在电脑上编译，7 款各 32 帧逐像素和电脑端一致；坏包会被拒绝</li>
         <li>仿真窗口能读到真实的中枢数据</li>
         <li>7 款外壳都能生成，零件尺寸、打印克数在详情里</li>
+        <li>外壳过了干涉检查：所有零件两两求交、内部零件不许露出外壳，7 款都没有穿模（mini/hw/check_fit.py，每次出图前自动查）</li>
+        <li>每款都有尺寸图（屏 / 主控 / 外壳，DXF + SVG），从同一套 CAD 投影出来</li>
         <li>7 款固件都能编译（PlatformIO，espressif32 8.0.0），Wokwi 仿真版也能编译</li>
         <li>效果图是 Blender 光线追踪算出来的：棱镜反射、透明屏透光都是按物理算的，不是画的</li>
       </ul>
@@ -267,7 +269,7 @@ footer { font-size: 13px; color: var(--muted); }
       <ul>
         <li>Wokwi 里实际跑一遍：要你在 VS Code 里点开仿真（需要 Wokwi 免费许可证）</li>
         <li>真屏参数：颜色反转、显存偏移、7 针屏的 SPI 模式，要上板调</li>
-        <li>外壳按卖家尺寸图画的；模块厚度、透明屏和两块主控板没有图纸，到货先量再打印</li>
+        <li>模块厚度、透明屏和两块主控板的部分尺寸是按文字规格推算的（图纸里标橙色 ≈），到货先量再打印</li>
         <li>打印时长按体积估算；价格以下单时为准</li>
       </ul>
     </section>
@@ -482,9 +484,11 @@ footer { font-size: 13px; color: var(--muted); }
           <button type="button" data-shot="hero" aria-pressed="${state.shot === "hero"}">效果图</button>
           <button type="button" data-shot="section" aria-pressed="${state.shot === "section"}">剖面</button>
           <button type="button" data-shot="3d" aria-pressed="${state.shot === "3d"}">3D 可转动</button>
+          <button type="button" data-shot="drawing" aria-pressed="${state.shot === "drawing"}">图纸</button>
         </div>
-        <figure class="photo" id="photo" ${state.shot === "3d" ? "hidden" : ""}><img id="photo-img" alt="" width="1800" height="1200"><figcaption class="muted" id="photo-cap"></figcaption></figure>
+        <figure class="photo" id="photo" ${state.shot === "3d" || state.shot === "drawing" ? "hidden" : ""}><img id="photo-img" alt="" width="1800" height="1200"><figcaption class="muted" id="photo-cap"></figcaption></figure>
         <div class="viewer" id="viewer" ${state.shot === "3d" ? "" : "hidden"}><img class="fallback" src="hw/${id}/preview.png" alt="${esc(v.name)} 外壳预览图"><span class="hint" id="viewer-hint">正在加载 3D 模型…</span></div>
+        <div class="drawings" id="drawings" ${state.shot === "drawing" ? "" : "hidden"}>${drawingFigures(id, v)}</div>
         <div class="pixel-view"><div class="frame" id="pixel-frame"></div><p class="muted" style="font-size:13px" id="pixel-caption"></p></div>
       </div>
       <div>
@@ -515,7 +519,7 @@ footer { font-size: 13px; color: var(--muted); }
           <ul class="parts">${partRows}</ul>
           <p class="muted" style="font-size:13px">${c ? esc(c.settings) + "。时长按" + esc(c.print_total.method) : ""}</p>
           ${c && c.measure_first.length ? `<p style="font-size:14px">到货后先量：${c.measure_first.map(esc).join("、")}。</p>` : ""}
-          <div id="paths" style="display:flex;flex-direction:column;gap:6px"></div>
+          <details class="fold"><summary>文件位置和命令（动手时再看）</summary><div id="paths" style="display:flex;flex-direction:column;gap:6px"></div></details>
         </div>
       </div>`;
     const paths = section.querySelector("#paths");
@@ -533,15 +537,29 @@ footer { font-size: 13px; color: var(--muted); }
     renderPhoto();
   }
 
+  // 图纸：drawings.py 从同一套 CAD 投影出来的尺寸图（DXF 原件在 mini\hw\<款>\ 里）。
+  function drawingFigures(id, v) {
+    const figure = (src, title) => `<figure><a href="${src}" target="_blank" rel="noopener"><img src="${src}" alt="${esc(v.name)} ${title}" loading="lazy"></a>` +
+      `<figcaption>${title} · 点开看大图</figcaption></figure>`;
+    const display = v.case.family === "pebble" ? "一体板（屏在板上）" : v.transparent && !v.mirror ? "透明屏和转接板" : "屏模块";
+    return figure(`hw/${id}/drawing_display.svg`, display) +
+      (v.controller.includes("SuperMini") ? figure("hw/drawings/supermini.svg", "主控板 ESP32-S3 SuperMini") : "") +
+      figure(`hw/${id}/drawing_case.svg`, "外壳（装好的样子）") +
+      `<p class="muted" style="font-size:13px">实线是看得见的边，虚线是被挡住的边，蓝色虚线框是屏幕可视区。深色尺寸来自卖家图纸；` +
+      `橙色带 ≈ 的是按文字规格推算或估计的，到货先用卡尺量一下再打印。DXF 原件能用任何 CAD 软件打开：mini\\hw\\${id}\\。</p>`;
+  }
+
   // 效果图是 Blender（Cycles 光线追踪）离线渲染的：每款两张画面（7 个会话 / 等你批准）+ 一张剖面。
   function renderPhoto() {
     const id = state.selected;
     const v = variants[id];
-    const photo = $("#photo"), holder = $("#viewer");
+    const photo = $("#photo"), holder = $("#viewer"), drawings = $("#drawings");
     if (!photo || !holder) return;
-    const three = state.shot === "3d";
-    photo.hidden = three;
+    const three = state.shot === "3d", drawing = state.shot === "drawing";
+    photo.hidden = three || drawing;
     holder.hidden = !three;
+    if (drawings) drawings.hidden = !drawing;
+    if (drawing) return;
     if (three) { viewer.show(id); return; }
     const scene = state.scene === "approval" ? "approval" : "busy";
     const img = $("#photo-img");
@@ -549,7 +567,7 @@ footer { font-size: 13px; color: var(--muted); }
     img.alt = `${v.name} ${state.shot === "section" ? "剖面" : "效果图"}`;
     $("#photo-cap").textContent = state.shot === "section"
       ? "外壳从正中切开（屏模块和主控板不切），看里面怎么装：屏贴在前壁里侧，定位柱插进模块的安装孔，USB 线直接插在主控板上。"
-      : `Blender 光线追踪渲染，外壳和零件按卖家尺寸图建模，PLA 带 0.2 mm 层纹。旁边是一元硬币（直径 25 mm）。` +
+      : `Blender 光线追踪渲染，外壳和零件按卖家尺寸图建模，PLA 带 0.2 mm 层纹（颜色随你挑，这里用燕麦色）。旁边是一元硬币（直径 25 mm）。` +
         (state.scene === "approval" || state.scene === "busy" ? "" : "效果图只渲了“7 个会话”和“等你批准”两个画面，其他画面看下面的像素图。");
   }
 
@@ -630,200 +648,66 @@ footer { font-size: 13px; color: var(--muted); }
     pixel.addEventListener("click", () => apply("pixel"));
   }
 
-  // ---------- 3D 外壳预览（three.js；加载失败就留着预览图） ----------
+  // ---------- 3D：Google <model-viewer> 显示 Blender 导出的 GLB（和效果图同一套模型、材质；加载失败就留着预览图） ----------
   const viewer = (() => {
-    let current = null, libs = null, token = 0;
-    async function load() {
-      if (!libs) {
-        const [THREE, controls, room] = await Promise.all([import("three"),
-          import("three/addons/controls/OrbitControls.js"), import("three/addons/environments/RoomEnvironment.js")]);
-        libs = { THREE, OrbitControls: controls.OrbitControls, RoomEnvironment: room.RoomEnvironment };
-      }
-      return libs;
-    }
-    // 屏幕贴图：先把原生画面按整数倍放大到 ~1024 像素（不插值），再交给显卡做多级纹理。
-    // 这样镜头拉近时像素边缘是硬的，拉远时又能平滑缩小，不会像直接线性缩放那样糊成一片。
-    async function crispTexture(THREE, renderer, url) {
-      const image = await new Promise((resolve, reject) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = reject;
-        img.src = url;
-      });
-      const scale = Math.max(1, Math.floor(1024 / Math.max(image.naturalWidth, image.naturalHeight)));
-      const canvas = document.createElement("canvas");
-      canvas.width = image.naturalWidth * scale;
-      canvas.height = image.naturalHeight * scale;
-      const context = canvas.getContext("2d");
-      context.imageSmoothingEnabled = false;
-      context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      const texture = new THREE.CanvasTexture(canvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.generateMipmaps = true;
-      texture.minFilter = THREE.LinearMipmapLinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-      return texture;
-    }
-    function dispose() {
-      if (!current) return;
-      cancelAnimationFrame(current.frame);
-      current.observer.disconnect();
-      current.controls.dispose();
-      current.pmrem.dispose();
-      current.renderer.dispose();
-      current.renderer.domElement.remove();
-      current = null;
-    }
-    function textureFor(id, scene) {
-      return scene === "demo" ? `frames/${id}/view_working.png` : `frames/${id}/view_${scene}.png`;
-    }
+    const SRC = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js";
+    let ready = null, element = null, currentId = null;
+    const frameFor = (id, scene) => scene === "demo" ? `frames/${id}/view_working.png` : `frames/${id}/view_${scene}.png`;
     async function show(id) {
-      const mine = ++token;
-      dispose();
       const holder = $("#viewer");
       const hint = $("#viewer-hint");
-      const info = cases[id];
-      if (!holder || !info) return;
-      let L;
-      try { L = await load(); } catch (error) { if (hint) hint.textContent = "3D 库没加载上，先看预览图"; return; }
-      const { THREE, OrbitControls, RoomEnvironment } = L;
-      // 网格是 case.py 从 STL 转出来的 JSON：三角形顶点，float32 小端，base64。
-      const loadMesh = async (name) => {
-        const data = await (await fetch(`hw/${id}/${name}`)).json();
-        const bytes = Uint8Array.from(atob(data.positions), (ch) => ch.charCodeAt(0));
-        const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(bytes.buffer), 3));
-        return geometry;
-      };
-      try {
-        const files = [...info.parts.map((p) => ({ ...p, kind: "part" })), ...info.visual.map((p) => ({ ...p, kind: "visual" }))];
-        const geometries = await Promise.all(files.map((file) => loadMesh(file.mesh)));
-        if (mine !== token) return;
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.05;
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        const texture = await crispTexture(THREE, renderer, textureFor(id, state.scene));
-        if (mine !== token) { renderer.dispose(); return; }
-        const scene = new THREE.Scene();
-        // 室内环境光照：给 PLA 和玻璃正常的反光，不再是平的颜色块。
-        const pmrem = new THREE.PMREMGenerator(renderer);
-        scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa1ab, 0.35));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-        sun.position.set(-70, 160, 120);
-        sun.castShadow = true;
-        sun.shadow.mapSize.set(2048, 2048);
-        sun.shadow.radius = 6;
-        sun.shadow.bias = -0.0004;
-        Object.assign(sun.shadow.camera, { left: -90, right: 90, top: 90, bottom: -90, near: 1, far: 600 });
-        scene.add(sun);
-        const group = new THREE.Group();
-        group.rotation.x = -Math.PI / 2; // CAD 是 Z 朝上，three.js 是 Y 朝上
-        scene.add(group);
-        const surface = info.screen.display === "surface";
-        files.forEach((file, index) => {
-          const geometry = geometries[index];
-          geometry.computeVertexNormals();
-          if (file.kind === "visual" && surface) return; // 实心屏后面的零件看不见，不画
-          const see = file.kind === "visual" && file.opacity < 1;
-          const material = see
-            ? new THREE.MeshPhysicalMaterial({ color: file.color, roughness: 0.04, metalness: 0, transmission: 1,
-                thickness: file.name === "prism" ? 25 : 1.2, ior: 1.5, transparent: true, opacity: 1,
-                depthWrite: false, side: THREE.DoubleSide })
-            : new THREE.MeshStandardMaterial({ color: file.kind === "part" ? 0xEDEAE3 : file.color,
-                roughness: file.kind === "part" ? 0.62 : 0.45, metalness: 0 });
-          const mesh = new THREE.Mesh(geometry, material);
-          mesh.castShadow = !see;
-          mesh.receiveShadow = !see;
-          group.add(mesh);
+      if (!holder) return;
+      try { ready = ready || import(SRC); await ready; } catch (error) {
+        ready = null;
+        if (hint) hint.textContent = "3D 组件没加载上，先看效果图";
+        return;
+      }
+      if (!element || !holder.contains(element)) {
+        element = document.createElement("model-viewer");
+        for (const [key, value] of [["camera-controls", ""], ["touch-action", "pan-y"], ["interaction-prompt", "none"],
+          ["shadow-intensity", "0.55"], ["shadow-softness", "1"], ["exposure", "0.95"], ["camera-orbit", "-28deg 74deg auto"],
+          ["min-camera-orbit", "auto 5deg auto"], ["max-camera-orbit", "auto 100deg auto"]]) element.setAttribute(key, value);
+        element.addEventListener("load", () => {
+          const fallback = holder.querySelector(".fallback");
+          if (fallback) fallback.hidden = true;
+          const hintNow = $("#viewer-hint");
+          if (hintNow) hintNow.textContent = "拖动旋转 · 滚轮缩放 · 双指缩放";
+          setScene(state.scene);
         });
-        // 桌面：只接影子，不画颜色。镜头取景之后再放进场景，免得 400mm 的地面把取景范围撑大。
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({ opacity: 0.16 }));
-        ground.receiveShadow = true;
-
-        const s = info.screen;
-        const glow = s.display !== "surface";
-        const n = new THREE.Vector3(...s.normal).normalize();
-        const up = new THREE.Vector3(...s.up).normalize();
-        const right = new THREE.Vector3().crossVectors(up, n).normalize();
-        const facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, n));
-        const place = (mesh, lift) => {
-          mesh.quaternion.copy(facing);
-          mesh.position.copy(new THREE.Vector3(...s.center).addScaledVector(n, lift));
-          group.add(mesh);
-          return mesh;
-        };
-        if (!glow) {
-          // 实心屏：可视区外一圈黑边（屏幕玻璃的黑框），面上再盖一层会反光的玻璃。
-          const border = s.round
-            ? new THREE.CircleGeometry(s.width / 2 + 0.8, 96)
-            : new THREE.PlaneGeometry(s.width + 1.6, s.height + 1.6);
-          place(new THREE.Mesh(border, new THREE.MeshBasicMaterial({ color: 0x07090c })), 0.02);
-          const cover = s.round ? new THREE.CircleGeometry(s.width / 2 + 0.8, 96) : new THREE.PlaneGeometry(s.width + 1.6, s.height + 1.6);
-          place(new THREE.Mesh(cover, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0,
-            transmission: 1, thickness: 0.5, ior: 1.5, transparent: true })), 0.12);
+        element.addEventListener("error", () => { const h = $("#viewer-hint"); if (h) h.textContent = "3D 模型没加载上，先看效果图"; });
+        holder.prepend(element);
+        currentId = null;
+      }
+      if (currentId !== id) {
+        currentId = id;
+        if (hint) hint.textContent = "正在加载 3D 模型…";
+        element.alt = `${variants[id].name} 的 3D 模型`;
+        try {
+          // 发布的网页不能直接放 .glb，模型存成 base64 的 JSON，这里解回二进制。
+          const data = await (await fetch(`glb/${id}.glb.json`)).json();
+          if (currentId !== id) return;
+          const bytes = Uint8Array.from(atob(data.glb), (ch) => ch.charCodeAt(0));
+          if (element.src && element.src.startsWith("blob:")) URL.revokeObjectURL(element.src);
+          element.src = URL.createObjectURL(new Blob([bytes], { type: "model/gltf-binary" }));
+        } catch (error) {
+          if (hint) hint.textContent = "3D 模型没加载上，先看效果图";
         }
-        // 实心屏的画面走不透明通道（玻璃盖板的透射才看得见它）；圆屏外圈用 alphaTest 裁掉。
-        // 透明屏和棱镜里的画面是发光叠加，不写深度。
-        const screenMaterial = new THREE.MeshBasicMaterial({ map: texture, transparent: glow, alphaTest: glow ? 0 : 0.5,
-          toneMapped: false, depthWrite: !glow, side: THREE.DoubleSide,
-          blending: glow ? THREE.AdditiveBlending : THREE.NormalBlending });
-        const plane = place(new THREE.Mesh(new THREE.PlaneGeometry(s.width, s.height), screenMaterial), 0.06);
-
-        const box = new THREE.Box3().setFromObject(group);
-        const center = box.getCenter(new THREE.Vector3());
-        const radius = box.getSize(new THREE.Vector3()).length() / 2;
-        group.add(ground);
-        const camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 2000);
-        const direction = new THREE.Vector3(0.62, 0.42, 1).normalize();
-        camera.position.copy(center).addScaledVector(direction, radius / Math.sin(THREE.MathUtils.degToRad(15)) * 1.05);
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.target.copy(center);
-        controls.enableDamping = true;
-        controls.enablePan = false;
-        controls.minDistance = radius * 1.6;
-        controls.maxDistance = radius * 8;
-        controls.update();
-        const fallback = holder.querySelector(".fallback");
-        if (fallback) fallback.hidden = true;
-        holder.prepend(renderer.domElement);
-        if (hint) hint.textContent = "拖动旋转 · 滚轮缩放";
-        const resize = () => {
-          const width = holder.clientWidth, height = holder.clientHeight;
-          if (!width || !height) return;
-          renderer.setSize(width, height, false);
-          camera.aspect = width / height;
-          camera.updateProjectionMatrix();
-        };
-        const observer = new ResizeObserver(resize);
-        observer.observe(holder);
-        resize();
-        current = { renderer, controls, observer, frame: 0, plane, id, THREE, pmrem };
-        const tick = () => {
-          controls.update();
-          renderer.render(scene, camera);
-          if (current) current.frame = requestAnimationFrame(tick);
-        };
-        tick();
-      } catch (error) {
-        if (hint) hint.textContent = "3D 模型没加载上，先看预览图";
       }
     }
+    // 换场景时只换屏幕贴图：放大时保持像素硬边（最近邻），缩小时平滑。
     async function setScene(scene) {
-      if (!current) return;
-      const { THREE, plane, id, renderer } = current;
+      if (!element || !element.model || !currentId) return;
       try {
-        const texture = await crispTexture(THREE, renderer, textureFor(id, scene));
-        if (!current || current.plane !== plane) return;
-        plane.material.map.dispose();
-        plane.material.map = texture;
-        plane.material.needsUpdate = true;
-      } catch (error) { /* 换不了贴图就保留原来的 */ }
+        const texture = await element.createTexture(frameFor(currentId, scene));
+        texture.sampler.setMagFilter(9728);
+        texture.sampler.setMinFilter(9987);
+        for (const material of element.model.materials) {
+          if (!material.name.startsWith("web_screen")) continue;
+          if (material.emissiveTexture && material.emissiveTexture.texture) material.emissiveTexture.setTexture(texture);
+          const base = material.pbrMetallicRoughness.baseColorTexture;
+          if (base && base.texture) base.setTexture(texture);
+        }
+      } catch (error) { /* 换不了就保留原来的画面 */ }
     }
     return { show, setScene };
   })();

@@ -7,18 +7,26 @@ import os
 
 from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
+from cue_brief import brief, brief_request, short_label
 
+
+# 柔和配色：饱和度压低、底色偏暖灰，避免荧光色压在纯黑上的刺眼感（用户 2026-11-25 要求）。
 STATUS = {
-    "RUN": "#22C55E", "ASK": "#F59E0B", "DONE": "#3B82F6",
-    "ERR": "#EF4444", "IDLE": "#6B7280",
+    "RUN": "#86B08E", "ASK": "#D2AA66", "DONE": "#879FC6",
+    "ERR": "#CD857B", "IDLE": "#7D8189",
 }
 AGENT = {
-    "claude": ("CL", "#D97757"), "codex": ("CX", "#10A37F"),
-    "deepseek": ("DS", "#4D6BFE"), "other": ("AG", "#6B7280"),
+    "claude": ("CL", "#C8937A"), "codex": ("CX", "#7FAA95"),
+    "deepseek": ("DS", "#8C99CC"), "other": ("AG", "#8A8E96"),
 }
 PRIORITY = {"ASK": 0, "ERR": 1, "RUN": 2, "DONE": 3, "IDLE": 4}
-INK, MUTED = "#F5F7FC", "#A6B0C2"
-BG, PANEL, FOCUS = "#101620", "#1B2432", "#2A394E"
+INK, MUTED = "#E3DFD7", "#9C988F"
+BG, PANEL, FOCUS = "#131416", "#202226", "#2B2E33"
+BADGE_INK = "#1C1D20"
+# 屏上只写大致状态，不写命令原文（命令留在电脑上）。
+STATE_WORDS = {"RUN": "运行中", "ASK": "等你批准", "DONE": "已完成", "ERR": "出错了", "IDLE": "空闲"}
+STATE_SHORT = {"RUN": "运行", "ASK": "等你", "DONE": "完成", "ERR": "出错", "IDLE": "空闲"}
+RISK_WORDS = {"HIGH": "高风险", "LOW": "低风险"}
 
 # 点阵行按最高位在左编码。
 ASCII = {
@@ -182,17 +190,21 @@ def elapsed(session):
     return f"{seconds // 3600}h"
 
 
-def subtitle(session):
-    return " · ".join(field for field in (session.status, activity(session)) if field)
+def doing(session):
+    """这一行写的大致状态：运行中的写在干什么（"跑测试""改 auth.py"），其余写状态本身。"""
+    if session.status == "RUN":
+        return brief(session.tool, session.detail) if session.tool or session.detail else STATE_WORDS["RUN"]
+    return short_label(session.detail) or STATE_WORDS[session.status]
 
 
-def activity(session):
-    return " ".join(field for field in (session.tool, session.detail) if field)
+def request(pending):
+    """待批准请求的大致内容，例如“想强制推送代码”。"""
+    return brief_request(pending.command, pending.tool)
 
 
 def risk_color(pending, t):
     if pending.risk == "HIGH":
-        return STATUS["ERR"] if int(t * 2) % 2 == 0 else "#B52D3B"
+        return STATUS["ERR"] if int(t * 2) % 2 == 0 else "#9E655D"
     return STATUS["ASK"]
 
 
@@ -223,21 +235,22 @@ def approval(canvas, state, t, box, *, full=False):
     canvas.draw.rounded_rectangle((x, y, right - 1, bottom - 1), radius=9,
                                   outline=color, width=2)
     canvas.pixels(ICONS["ASK"], x + 12, y + 12, 2, color)
+    risk = RISK_WORDS.get(pending.risk, pending.risk)
     if not full:
-        # 竖屏：标题行直接写明是谁在等，下面的会话列表还有完整信息。
-        canvas.text(f"{badge} 等你批准 · {pending.risk}", (x + 30, y + 12, right - 10, y + 31),
+        # 竖屏：标题行写明是谁在等，第二行是它想做的事；命令原文留在电脑上。
+        canvas.text(f"{badge} 等你批准 · {risk}", (x + 30, y + 12, right - 10, y + 31),
                     color, 15, bold=True)
-        canvas.wrap(pending.command, (x + 12, y + 34, right - 12, bottom - 5), INK, 14, 2, 18)
+        canvas.text(request(pending), (x + 12, y + 36, right - 12, y + 56), INK, 16, bold=True)
+        canvas.text("去电脑上确认", (x + 12, y + 58, right - 12, bottom - 3), MUTED, 12)
         return
-    canvas.text(f"等你批准  /  {pending.risk}", (x + 30, y + 12, right - 10, y + 31),
-                color, 15, bold=True)
+    canvas.text(f"等你批准 · {risk}", (x + 30, y + 12, right - 10, y + 31), color, 15, bold=True)
     # 方屏整屏审批：第二行是 agent 徽标 + 会话标题，让人一眼知道是谁在等。
     canvas.draw.rounded_rectangle((x + 12, y + 42, x + 40, y + 62), radius=4, fill=brand)
-    canvas.text(badge, (x + 12, y + 46, x + 41, y + 60), "#0C111A", 12, bold=True, center=True)
+    canvas.text(badge, (x + 12, y + 46, x + 41, y + 60), BADGE_INK, 12, bold=True, center=True)
     title = (who.title or who.project) if who else ""
     canvas.text(title, (x + 48, y + 42, right - 12, y + 62), INK, 16, bold=True)
-    canvas.text("待执行命令", (x + 12, y + 76, right - 12, y + 92), MUTED, 13)
-    canvas.wrap(pending.command, (x + 12, y + 98, right - 12, bottom - 5), INK, 20, 3, 29)
+    canvas.text(request(pending), (x + 12, y + 92, right - 12, y + 120), INK, 22, bold=True)
+    canvas.text("命令原文在电脑上，去那边确认", (x + 12, y + 132, right - 12, y + 150), MUTED, 13)
 
 
 def tall(canvas, state, t):
@@ -261,10 +274,10 @@ def tall(canvas, state, t):
         canvas.draw.rounded_rectangle((8, y, 231, y + 39), radius=5, fill=panel)
         canvas.draw.rectangle((8, y + 7, 10, y + 32), fill=STATUS[session.status])
         canvas.draw.rounded_rectangle((15, y + 7, 43, y + 31), radius=4, fill=brand)
-        canvas.text(badge, (16, y + 13, 43, y + 29), "#0C111A", 13, bold=True, center=True)
+        canvas.text(badge, (16, y + 13, 43, y + 29), BADGE_INK, 13, bold=True, center=True)
         canvas.text(session.title or session.project, (49, y + 4, 228, y + 21), size=15,
                     bold=session.focused)
-        canvas.text(subtitle(session), (49, y + 23, 176, y + 38), MUTED, 12)
+        canvas.text(doing(session), (49, y + 23, 176, y + 38), MUTED, 12)
         canvas.text(elapsed(session), (183, y + 23, 227, y + 38), MUTED, 12, center=True)
         y += 43
     if len(sessions) > limit:
@@ -295,12 +308,13 @@ def square(canvas, state, t, holo):
                                       fill=None if holo else FOCUS if session.focused else PANEL,
                                       outline=status, width=2 if session.focused else 1)
         canvas.draw.rounded_rectangle((x + 8, y + 8, x + 32, y + 26), radius=3, fill=brand)
-        canvas.text(badge, (x + 8, y + 12, x + 33, y + 25), "#0C111A", 11,
+        canvas.text(badge, (x + 8, y + 12, x + 33, y + 25), BADGE_INK, 11,
                     bold=True, center=True)
-        canvas.text(session.status, (x + 40, y + 12, x + 102, y + 27), status, 12, bold=True)
+        canvas.text(STATE_SHORT[session.status], (x + 40, y + 11, x + 102, y + 27), status, 12,
+                    bold=True)
         canvas.text(session.title or session.project, (x + 8, y + 35, x + 102, y + 54),
                     size=15, bold=session.focused)
-        canvas.text(activity(session) or session.project,
+        canvas.text(doing(session) if session.status in ("RUN", "ASK", "ERR") else session.project,
                     (x + 8, y + 58, x + 102, y + 74), MUTED, 12)
         canvas.text(elapsed(session), (x + 8, y + 78, x + 102, y + 94), MUTED, 12)
     if len(sessions) > 4:
@@ -323,17 +337,16 @@ def round_screen(canvas, state, t):
     badge, brand = agent(session)
     status = risk_color(state.pending, t) if state.pending else STATUS[session.status]
     canvas.pixels(ICONS[session.status], 110, 49, 4, status)
-    canvas.text(f"{badge}   {session.status}", (43, 83, 197, 105), brand, 17,
+    canvas.text(f"{badge} · {STATE_SHORT[session.status]}", (43, 83, 197, 105), brand, 17,
                 bold=True, center=True)
     canvas.text(session.title or session.project, (25, 111, 215, 137), size=20, bold=True,
                 center=True)
     if state.pending:
-        canvas.wrap(state.pending.command, (49, 143, 191, 186), INK, 13, 2, 19)
+        canvas.text(request(state.pending), (40, 145, 200, 166), INK, 15, center=True)
     else:
-        canvas.text(activity(session) or session.project,
-                    (46, 145, 194, 163), MUTED, 14, center=True)
-    canvas.text(state.pending.risk if state.pending else elapsed(session),
-                (66, 177 if not state.pending else 185, 174, 206), status, 13, center=True)
+        canvas.text(doing(session), (46, 145, 194, 163), MUTED, 14, center=True)
+    canvas.text(RISK_WORDS.get(state.pending.risk, "") if state.pending else elapsed(session),
+                (66, 177 if not state.pending else 182, 174, 203), status, 13, center=True)
 
 
 def mono_screen(canvas, state, t):
@@ -343,9 +356,10 @@ def mono_screen(canvas, state, t):
         badge = agent(who)[0] if who else "??"
         if state.pending.risk != "HIGH" or int(t * 2) % 2 == 0:
             canvas.draw.rectangle((0, 0, 127, 63), outline=255)
-        canvas.text(f"{badge} 等你批准 {state.pending.risk}", (4, 4, 124, 17), 255, 12)
+        canvas.text(f"{badge} 等你批准 {RISK_WORDS.get(state.pending.risk, '')}", (4, 4, 124, 17), 255, 12)
         canvas.draw.line((4, 19, 123, 19), fill=255)
-        canvas.wrap(state.pending.command, (4, 24, 124, 60), 255, 12, 2, 16)
+        canvas.text(request(state.pending), (4, 25, 124, 38), 255, 12)
+        canvas.text("去电脑上确认", (4, 43, 124, 56), 255, 12)
         return
     sessions = ordered(state)
     if not sessions:

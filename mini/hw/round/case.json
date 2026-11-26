@@ -17,9 +17,9 @@
         36.2,
         52.1
       ],
-      "volume_cm3": 6.32,
-      "grams": 7.8,
-      "print_h": 0.35
+      "volume_cm3": 5.75,
+      "grams": 7.1,
+      "print_h": 0.32
     },
     {
       "name": "cover",
@@ -173,8 +173,8 @@
     52.1
   ],
   "print_total": {
-    "grams": 14.4,
-    "hours": 0.65,
+    "grams": 13.7,
+    "hours": 0.61,
     "method": "体积 ÷ 5 mm³/s 估算，PLA 1.24 g/cm³；以切片软件为准"
   },
   "measure_first": [

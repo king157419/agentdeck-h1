@@ -31,6 +31,7 @@ class Pending:
     session_id: str
     command: str
     risk: str
+    tool: str = ""
 
 
 @dataclass(frozen=True)
@@ -71,7 +72,7 @@ def from_hub_state(payload, *, now=None):
     )
     pending = None
     if request is not None:
-        # /state 当前只公开摘要。若后续公开命令全文，优先使用全文。
+        # 命令原文只用来归类成大致状态（cue_brief），不会原样画到屏上。
         pending = Pending(_session_id(request), request.get("command") or request.get("summary") or "",
-                          "LOW" if request.get("risk") == "low" else "HIGH")
+                          "LOW" if request.get("risk") == "low" else "HIGH", request.get("tool_name") or "")
     return State(tuple(sessions), pending)
