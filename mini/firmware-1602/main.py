@@ -1,4 +1,4 @@
-# Agent 状态屏 v0.2：这里只接硬件、累计单调时间并收发串口。
+# Agent 状态屏 v0.4：这里只接硬件、累计单调时间并收发串口。
 import sys
 import time
 import select
@@ -16,7 +16,7 @@ overflow = False
 now = 0
 previous = time.ticks_ms()
 last_init = 0
-print("agent-lcd %s ready; commands: set end clear list ping dump focus" % VERSION)
+print("agent-lcd %s ready; commands: set end clear list ping dump focus saver" % VERSION)
 
 while True:
     try:
@@ -49,4 +49,4 @@ while True:
     except Exception as error:
         buf, overflow = "", False
         print("err internal:", error)
-    time.sleep_ms(40)
+    time.sleep_ms(10 if ui.flow is not None else 40)   # 待机动画时刷得快一点，动起来更顺

@@ -1,10 +1,14 @@
-# Agent 状态屏（1602 字符屏版）v0.1
+# Agent 状态屏（1602 字符屏版）v0.4
 
-ESP32 + 1602A，通过 USB 显示 Claude Code、Codex、DeepSeek harness 的工具、状态和项目名。优先让需要你处理的会话可见，也能跟随电脑前台窗口。
+ESP32 + 1602A，通过 USB 显示 Claude Code、Codex、DeepSeek harness 的工具、状态和项目名。优先让需要你处理的会话可见，也能跟随电脑前台窗口。闲下来时整屏变成流动的浪花动画。
 
-![v0.1 离线模拟：42 个场景](preview-sim.png)
+![v0.4 离线模拟](preview-sim.png)
 
-这张图由实际的 `ui.py` 在电脑上运行生成；字母使用近似的 5×7 字库，精灵和小图标使用固件的真实点阵。实物的对比度、观看距离和动画仍需上板确认。
+这张图由实际的 `ui.py` 在电脑上运行生成；字母使用近似的 5×7 字库，精灵、小图标和待机动画使用固件的真实点阵。
+
+![待机动画：先显示原画面，巨浪从左边铺进来，最后被“等你”打断](preview-flow.gif)
+
+这张 GIF 由 `pc/flow_preview.py` 生成，按液晶的慢响应加了拖影。各款待机动画的对比图见 `research/flow-lab/out/compare-*.gif`。
 
 ## 屏幕布局
 
@@ -19,7 +23,7 @@ ESP32 + 1602A，通过 USB 显示 Claude Code、Codex、DeepSeek harness 的工�
 
 | 状态 | 第一行 | 左侧精灵和提示 |
 |---|---|---|
-| `idle` | `READY` | 吉祥物静止，每 5 秒短暂切换一帧 150 毫秒 |
+| `idle` | `READY` | 待机舞蹈，四帧循环，每帧 450 毫秒 |
 | `think` | `THINK` + 转圈 | 每 600 毫秒上下浮动 1 像素 |
 | `tool` | `TOOL` + `>` / 右箭头 | 每 200 毫秒左右晃动 1 像素 |
 | `wait` | `WAIT!` / `>YOU<` | 大叹号和吉祥物每 400 毫秒交替，板上 LED 闪烁 |
@@ -42,7 +46,52 @@ focus -            恢复自动优先级
 
 回复为 `ok focus <target>`。焦点自最后一次发送起保留 60 秒，电脑监视程序每 20 秒续期。被聚焦的工具没有会话时显示该工具吉祥物、`<tool> READY` 和 `ready to work`。焦点不会隐藏其它会话的求助：小图标继续闪烁，LED 也会闪。
 
-串口仍为 115200，每行一条命令；兼容 `set <key> <state> [name]`、`end <key>`、`clear`、`list`、`ping`、`dump`。`ping` 报告版本 `0.1`。`clear` 清空会话，焦点用 `focus -` 单独解除。坏命令返回 `err`，过长的整行丢弃后继续处理下一行。屏幕每 5 分钟重新初始化并恢复图案。
+串口仍为 115200，每行一条命令；兼容 `set <key> <state> [name]`、`end <key>`、`clear`、`list`、`ping`、`dump`，另有 `focus` 和 `saver`。`ping` 报告版本 `0.4`。`clear` 清空会话，焦点用 `focus -` 单独解除。坏命令返回 `err`，过长的整行丢弃后继续处理下一行。屏幕每 5 分钟重新初始化并恢复图案。
+
+## 待机动画
+
+没有会话在思考、跑工具、等你或出错，并且 60 秒内没有新动静时，整屏变成待机动画。一有新动静立刻回到原画面，并重新计时。
+
+| 算新动静 | 不算新动静 |
+|---|---|
+| 新会话、会话状态变化、焦点目标变化、`clear` | 同状态重报（续期）、同一焦点的心跳、`end`、`list`、`ping`、`dump`、会话超时撤下 |
+
+进入时，新画面从左往右每格 50 毫秒铺过来，盖掉屏上原有的字。有会话处于完成状态时，右下角固定显示一个对勾；用满 8 个自定义字符的款式，对勾改用字库里的“ﾚ”。LED 保持熄灭。动画期间主循环每帧只等 10 毫秒（平时 40 毫秒）。板上实测每帧 24–44 毫秒（含写屏，最慢 80 毫秒），约每秒 18–29 帧；8 款全部加载后还剩约 100 KB 内存。
+
+**挑选期间默认轮播全部候选**：每款播 20 秒，开头 2.5 秒在左上角显示编号和名字。定下来以后，把 `ui.py` 里的 `SAVER_STYLE` 改成那一款的编号。
+
+| 编号 | 名字 | 画面 |
+|---|---|---|
+| 1 | DEEP 深水 | 第一行一排浪头，第二行整行白水，两层大暗泡一快一慢（推荐） |
+| 2 | SWELL 巨浪 | 横跨两行的大浪，前陡后缓，浪下是翻滚的白色泡沫，浪尖溅水花（推荐） |
+| 3 | ROAR 怒涛 | agy 设计：近七成是白浪，远慢近快两层浪头互相追赶，下半行是带大暗泡的白水（推荐） |
+| 4 | PULSE 脉动 | agy 设计：4.5 秒一拍，平缓的涌浪猛地拔成陡峭白墙扑上来，拍落成满屏白沫 |
+| 5 | CURL 卷浪 | agy 设计：手画 8 帧的北斋式卷浪，浪唇卷起、中间空心 |
+| 6 | TIDE 潮汐 | 整屏水位约 12 秒涨落一次，退潮时下半屏仍是满的，涨潮时几乎全白 |
+| 7 | SURGE 潮头 | agy 设计：横扫整屏的潮头，下半行一直有一条贴底流动的白沫 |
+| 8 | BRAID 交织浪 | agy 设计：两股粗白浪带上下交织 |
+
+顺序按 agy 第三轮评审的排名（`research/flow-lab/agy/raw-3.md`），前三款是它和 Claude 都推荐的。
+
+另有 5 款撤下了，只留在 `research/flow-lab/retired.py`：上一版的细浪 WAVE，以及洪峰 FLOOD、双层浪 TWIN、激流 RAPIDS、比特洪流 BITS。撤下原因：太细太暗、拖影后糊成灰条或像花屏、画面中间裂开、退水时大半屏空着。评审记录见 `research/flow-lab/agy/raw-2.md`。
+
+```text
+saver                查看设置，回复如 ok saver 60s
+saver now            立刻进入，直到下一次有新动静（关闭时也能用，方便预览）
+saver 30             改成安静 30 秒后进入（5–3600）
+saver on             恢复默认 60 秒
+saver off            关闭
+saver style          查看当前款式和全部编号
+saver style 3        固定第 3 款（也可以写名字，如 saver style tide）
+saver style 2,4,6    只在这几款之间轮播
+saver style all      轮播全部
+```
+
+有会话在忙时，`saver now` 回复带 `(busy)`，等它们都闲下来才进入。串口改的设置不保存，板子重启后回到 `ui.py` 里的默认值。
+
+做法：1602 只有 8 个自定义字符。每帧重画它们的点阵，屏上所有用到同一个字符的格子一起变，所以图案只要按 2、3 或 4 格为一周期重复，就能整屏逐像素平滑移动。液晶反应慢（约 0.1–0.2 秒），细碎、乱闪的纹理会糊成一片灰，所以各款都用大块明暗、整体一起动。各款效果在 `flows.py`（深水、巨浪、潮汐）和 `flows_agy.py`（agy 设计的五款），接口写在 `flows.py` 开头；计算全用整数，时间每 30 分钟回绕一次。
+
+电脑上的效果实验台：`python research/flow-lab/lab.py stats|gif|compare` 给出每款的亮像素比例、带拖影的 GIF 和对比图；新写的一款先跑 `python research/flow-lab/check.py <文件>`，检查它能不能上板。
 
 ## 硬件
 
@@ -57,7 +106,7 @@ focus -            恢复自动优先级
 | RW | GND | A | 5V（串 220Ω） |
 | E | GPIO 22 | K | GND |
 
-板上 LED 使用 GPIO 2。8 个 CGRAM 槽分配：0–3 为大精灵，4 为两帧等待图标，5 为对勾，6 为叉，7 为转圈。仅在点阵字节确实变化时写入。像素源图保存在 `ui.py` 的 `ART` 中，可直接编辑 16 行、每行 10 个 `#` / `.`。
+板上 LED 使用 GPIO 2。8 个 CGRAM 槽分配：0–3 为大精灵，4 为两帧等待图标，5 为对勾，6 为叉，7 为转圈（待机动画期间另作他用，见上节）。仅在点阵字节确实变化时写入。像素源图保存在 `ui.py` 的 `ART` 中，可直接编辑 16 行、每行 10 个 `#` / `.`。
 
 ## 文件与电脑端
 
@@ -66,11 +115,14 @@ focus -            恢复自动优先级
 | `mini/firmware-1602/main.py` | 硬件初始化、串口循环和可跨时钟回绕的毫秒累计 |
 | `mini/firmware-1602/ui.py` | 可在 CPython 测试的会话、命令、布局和动画逻辑 |
 | `mini/firmware-1602/lcd1602.py` | LCD 驱动 |
+| `mini/firmware-1602/flows.py`、`flows_agy.py` | 待机动画的各款效果（后者是 agy 设计的三款），可在 CPython 测试 |
+| `research/flow-lab/lab.py`、`check.py` | 待机动画实验台：出对比图、检查新款能不能上板 |
 | `pc/agent_lcd.py` | 钩子、串口发送、自检、演示；保证统一 daemon 启动 |
 | `pc/daemon.py` | 单进程合并 DeepSeek 日志和前台窗口监视，绑定 `127.0.0.1:47613` 保证单实例 |
 | `pc/dsh_watch.py` | DeepSeek 压缩日志解析与 `Watcher.tick()`；旧入口仍能运行统一 daemon |
-| `pc/preview.py` | 从板子读取画面；`sheet` 和离线模拟共用 42 个场景 |
-| `pc/sim.py` | 假 LCD 离线运行 UI，生成 `preview-sim.png` |
+| `pc/preview.py` | 从板子读取画面；`sheet` 和离线模拟共用同一套场景（含每款待机动画） |
+| `pc/sim.py` | 假 LCD 离线运行 UI（每 45 毫秒一帧），生成 `preview-sim.png` |
+| `pc/flow_preview.py` | 离线生成待机动画整套流程的 GIF `preview-flow.gif`，带液晶拖影 |
 | `pc/test_ui.py`、`pc/test_daemon.py`、`pc/test_pc.py` | 纯断言离线测试，外部访问均使用替身 |
 | `pc/install.py`、`pc/upload.py` | 安装钩子、上传固件 |
 
@@ -85,15 +137,17 @@ python pc/test_ui.py
 python pc/test_daemon.py
 python pc/test_pc.py
 python pc/sim.py
+python pc/flow_preview.py
 ```
 
 下面这些由使用者连接硬件后运行（本次软件实现未运行）：
 
 ```text
-python pc/upload.py COM4 mini/firmware-1602/lcd1602.py mini/firmware-1602/ui.py mini/firmware-1602/main.py
+python pc/upload.py COM4 mini/firmware-1602/lcd1602.py mini/firmware-1602/flows.py mini/firmware-1602/flows_agy.py mini/firmware-1602/ui.py mini/firmware-1602/main.py
 python pc/agent_lcd.py doctor
 python pc/agent_lcd.py demo
 python pc/agent_lcd.py send "focus cx"
+python pc/agent_lcd.py send "saver now"
 python pc/daemon.py -v
 python pc/preview.py now mini/firmware-1602/preview.png
 python pc/preview.py sheet mini/firmware-1602/preview-board.png

@@ -28,7 +28,9 @@ def simulate():
         for command in commands:
             reply = ui.handle(command, 0)
             assert reply and reply.startswith("ok "), (command, reply)
-        ui.render(0)
+        # 和板子一样每 45 毫秒画一帧：数据流这类有内部状态的画面才跟实物一致
+        for now in range(0, round(delay * 1000), 45):
+            ui.render(now)
         ui.render(round(delay * 1000))
         assert all(len(row) == 16 for row in lcd.rows)
         shots.append((label, render(lcd.rows, lcd.glyphs, font)))

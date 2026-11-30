@@ -1,5 +1,8 @@
-# Agent 状态屏 v0.2：纯逻辑，不依赖硬件、系统时钟或 MicroPython 专有模块。
-VERSION = "0.2"
+# Agent 状态屏 v0.4：纯逻辑，不依赖硬件、系统时钟或 MicroPython 专有模块。
+import flows
+import flows_agy
+
+VERSION = "0.4"
 STATES = ("idle", "think", "tool", "wait", "done", "error")
 PRIO = {"wait": 6, "error": 5, "tool": 3, "think": 2, "done": 1, "idle": 0}
 WORD = {"idle": b"READY", "think": b"THINK", "tool": b"TOOL",
@@ -156,6 +159,19 @@ I_SPIN = (b"\x00\x04\x04\x04\x04\x04\x00\x00",
           b"\x00\x00\x00\x1f\x00\x00\x00\x00",
           b"\x00\x01\x02\x04\x08\x10\x00\x00")
 
+# 待机动画：没有会话在忙、也没有新动静一段时间后进入。各款效果和原理在 flows.py。
+SAVER_MS = 60000                  # 安静多久后进入；串口命令 saver on|off|now|<秒> 可改
+BUSY = ("think", "tool", "wait", "error")
+# 轮播顺序按 agy 第三轮评审的排名，前三款是推荐的。flows_agy 里的是 agy 设计的。
+STYLES = [flows.Deep, flows.Swell, flows_agy.Roar, flows_agy.Pulse, flows_agy.Curl,
+          flows.Tide, flows_agy.Surge, flows_agy.Braid]
+SAVER_STYLE = 0                   # 默认款式：0 = 全部轮播（挑选期间），n = 固定第 n 款，(a, b, …) = 只轮播这几款；
+                                  # 串口命令 saver style 可临时改
+CYCLE_MS = 20000                  # 轮播时每款播放多久
+LABEL_MS = 2500                   # 轮播时每款开头在左上角显示编号和名字多久
+FILL_MS = 50                      # 新画面从左往右铺过来，每格 50 毫秒
+TICK = 0xDA                       # 用满 8 个自定义字符的款式，右下角对勾改用字库里像对勾的“ﾚ”
+
 
 def clean(text, limit=NAME_LIMIT):
     return bytes(47 if ord(c) == 92 else ord(c) if 32 <= ord(c) < 126 else 63
@@ -190,6 +206,56 @@ class UI:
         self.rows = [b" " * 16, b" " * 16]
         self.glyphs = [None] * 8
         self.scroll_context, self.scroll_at = None, 0
+        self.saver_ms, self.saver_now = SAVER_MS, False
+        self.active_at, self.flow = 0, None
+        self.style, self.turn = SAVER_STYLE, -1      # turn：当前（轮播中）是第几款，从 0 数
+        self.flow_at, self.flow_old = 0, None
+
+    def pick(self, word):
+        """saver style 的参数：all 或 0、编号、名字（不分大小写），或用逗号隔开的几款，如 2,4,swell。"""
+        if "," in word:
+            picks = tuple(self.pick(w) for w in word.split(",") if w)
+            return picks if picks and all(isinstance(n, int) and n > 0 for n in picks) else None
+        if word in ("all", "0"):
+            return 0
+        if word.isdigit() and 1 <= int(word) <= len(STYLES):
+            return int(word)
+        for i, cls in enumerate(STYLES):
+            if cls.NAME.lower() == word:
+                return i + 1
+        return None
+
+    def pool(self):
+        """这次要轮播的几款（从 0 数）。"""
+        if self.style == 0:
+            return list(range(len(STYLES)))
+        if isinstance(self.style, int):
+            return [self.style - 1]
+        return sorted(set(n - 1 for n in self.style))
+
+    def style_name(self):
+        if self.style == 0:
+            return "all"
+        if isinstance(self.style, int):
+            return "%d %s" % (self.style, STYLES[self.style - 1].NAME)
+        return ",".join(str(n) for n in self.style)
+
+    def start_flow(self, now):
+        # 新的一款从左往右铺过来，盖住屏上原有的字；自定义字符马上改作他用，原来用它们的格子先清空。
+        pool = self.pool()
+        later = [i for i in pool if i > self.turn]
+        self.turn = later[0] if later else pool[0]
+        self.flow, self.flow_at = STYLES[self.turn](now), now
+        self.flow_old = [bytes(c if c >= 8 else 32 for c in row) for row in self.rows]
+
+    def wake(self, now):
+        # 新会话、状态变化、焦点变化、clear 才算有动静；同状态续期和焦点心跳不算。
+        self.active_at, self.saver_now = now, False
+
+    def saver_due(self, now):
+        if any(self.sess[k][1] in BUSY for k in self.order):
+            return False
+        return self.saver_now or (self.saver_ms is not None and now - self.active_at >= self.saver_ms)
 
     def invalidate(self):
         # 屏幕重新初始化后，CGRAM 和两行内容都必须恢复。
@@ -239,13 +305,43 @@ class UI:
             since = old[3] if old and old[1] == state else now
             self.sequence += 1
             self.sess[key] = [name, state, now, since, self.sequence]
+            if old is None or old[1] != state:
+                self.wake(now)
             return "ok set %s %s" % (key, state)
         if cmd == "focus":
             if len(parts) != 2:
                 return "err focus: usage: focus <key|cc|cx|ds|->"
-            self.focus_target = None if parts[1] == "-" else parts[1]
+            target = None if parts[1] == "-" else parts[1]
+            if target != self.focus_target:
+                self.wake(now)
+            self.focus_target = target
             self.focus_at = now
             return "ok focus %s" % parts[1]
+        if cmd == "saver":
+            words = [w.lower() for w in parts[1:]]
+            if words[:1] == ["style"] and len(words) <= 2:
+                if len(words) == 2:
+                    pick = self.pick(words[1])
+                    if pick is None:
+                        return "err saver: style must be all, 1-%d, a name, or several like 2,4,6" % len(STYLES)
+                    self.style, self.flow = pick, None
+                playing = " (now %d %s)" % (self.turn + 1, self.flow.NAME) if self.flow is not None else ""
+                return "ok saver style %s%s; %s" % (
+                    self.style_name(), playing, " ".join("%d=%s" % (i + 1, c.NAME) for i, c in enumerate(STYLES)))
+            arg = words[0] if len(words) == 1 else "" if not words else None
+            if arg == "now":
+                self.saver_now = True
+            elif arg == "off":
+                self.saver_ms, self.saver_now = None, False
+            elif arg == "on":
+                self.saver_ms = SAVER_MS
+            elif arg and arg.isdigit() and 5 <= int(arg) <= 3600:
+                self.saver_ms = int(arg) * 1000
+            elif arg != "":
+                return "err saver: usage: saver [on|off|now|<5-3600 seconds>|style [all|<n>|<name>]]"
+            busy = any(self.sess[k][1] in BUSY for k in self.order)
+            return "ok saver %s%s%s" % ("off" if self.saver_ms is None else "%ds" % (self.saver_ms // 1000),
+                                        " now" if self.saver_now else "", " (busy)" if busy else "")
         if cmd == "end":
             if len(parts) != 2:
                 return "err end: usage: end <key>"
@@ -259,6 +355,7 @@ class UI:
             count = len(self.order)
             self.sess.clear()
             del self.order[:]
+            self.wake(now)
             return "ok clear %d" % count
         if cmd == "list":
             return "\n".join(["ok list n=%d" % len(self.order)] +
@@ -270,7 +367,7 @@ class UI:
             h = lambda data: "".join("%02x" % c for c in data)
             return "ok dump %s %s %s" % (h(self.rows[0]), h(self.rows[1]),
                     " ".join(h(g) if g is not None else "-" for g in self.glyphs))
-        return "err unknown command '%s' (set|end|clear|list|ping|dump|focus)" % cmd
+        return "err unknown command '%s' (set|end|clear|list|ping|dump|focus|saver)" % cmd
 
     def expire(self, now):
         for key in list(self.order):
@@ -303,8 +400,36 @@ class UI:
                  "wait": 4 if (now // 400) % 2 == 0 else 32, "done": 5, "error": 6}
         return bytes(icons[self.sess[k][1]] for k in self.order)
 
+    def draw_flow(self, now):
+        flow = self.flow
+        for idx, rows in enumerate(flow.glyphs(now)):
+            self.glyph(idx, rows)
+        shown = (now - self.flow_at) // FILL_MS + 1      # 新画面已经铺到第几格
+        frame = flow.rows(now)
+        rows = [bytearray(code if c < shown else self.flow_old[r][c]
+                          for c, code in enumerate(frame[r])) for r in (0, 1)]
+        if len(self.pool()) > 1 and now - self.flow_at < LABEL_MS:
+            label = ("%d %s " % (self.turn + 1, flow.NAME)).encode()
+            for i in range(len(label)):
+                rows[0][i] = label[i]
+        if any(self.sess[k][1] == "done" for k in self.order):
+            if flow.SLOTS <= 7:                          # 有会话已完成：右下角留一个对勾
+                self.glyph(7, I_DONE)
+                rows[1][15] = 7
+            else:
+                rows[1][15] = TICK
+        self.show(0, rows[0])
+        self.show(1, rows[1])
+        self.led(0)
+
     def render(self, now):
         key = self.choose(now)
+        if self.saver_due(now):
+            if self.flow is None or (now - self.flow_at >= CYCLE_MS and len(self.pool()) > 1):
+                self.start_flow(now)
+            self.draw_flow(now)
+            return
+        self.flow = None
         self.glyph(4, I_WAIT[(now // 400) % 2])
         self.glyph(5, I_DONE)
         self.glyph(6, I_ERR)

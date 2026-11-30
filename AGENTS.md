@@ -2,7 +2,7 @@
 
 Read `mini/firmware-1602/README.md` first: it documents the screen layout, serial protocol, files and commands.
 
-- Firmware is MicroPython in `mini/firmware-1602/` (`main.py`, `ui.py`, `lcd1602.py`). `ui.py` must stay runnable under CPython so the offline tests work.
+- Firmware is MicroPython in `mini/firmware-1602/` (`main.py`, `ui.py`, `lcd1602.py`, plus the idle animations in `flows.py` and `flows_agy.py`). `ui.py` and the `flows*.py` files must stay runnable under CPython so the offline tests work. New idle animations: follow the interface at the top of `flows.py` and validate with `python research/flow-lab/check.py <file>`.
 - PC side is in `pc/` (hooks, daemon, preview, simulator, tests).
 - Use `D:\conda\miniconda3\python.exe` as `python`.
 - After any change run, from the project root: `python pc/test_ui.py`, `python pc/test_daemon.py`, `python pc/test_pc.py`, and `python pc/sim.py` when the display output changed. Report the real output.

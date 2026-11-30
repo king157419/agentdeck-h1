@@ -17,6 +17,8 @@ from PIL import Image, ImageDraw
 import agent_lcd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "mini", "firmware-1602"))
+from ui import STYLES, SAVER_STYLE
 FONT_C = os.path.join(HERE, "..", "mini", "firmware-color", ".pio", "libdeps", "esp32dev",
                       "Adafruit GFX Library", "glcdfont.c")
 PX, GAP, CELL_GAP, PAD = 5, 1, 5, 14
@@ -32,6 +34,7 @@ def load_font():
         cols = data[ch * 5: ch * 5 + 5]
         font[ch] = tuple(sum(((cols[c] >> r) & 1) << (4 - c) for c in range(5)) for r in range(8))
     font[0x7E] = ARROW
+    font[0xDA] = (0x00, 0x10, 0x10, 0x11, 0x12, 0x14, 0x18, 0x00)   # 字库 A00 的“ﾚ”，待机动画里当对勾用
     return font
 
 
@@ -87,7 +90,12 @@ SHEET.extend([
     ("Focus Codex / waiting ribbon blinks", ["focus -", "clear", "set cc-a wait urgent",
                                            "set cx-a think webapp", "focus cx"], 0.5),
     ("Focus DSK / no session", ["focus -", "clear", "focus ds"], 0.1),
+    ("Idle carousel / number and name first", ["focus -", "clear", "saver style all", "saver now"], 1.0),
+    ("Idle / a session is done: corner check",
+     ["focus -", "clear", "set cc-a done h1-firmware", "saver style 2", "saver now"], 4.0),
 ])
+SHEET.extend(("Idle %d %s" % (_i + 1, _cls.NAME), ["focus -", "clear", "saver style %d" % (_i + 1), "saver now"], 4.0)
+             for _i, _cls in enumerate(STYLES))
 
 
 def contact_sheet(shots, columns=3):
@@ -118,7 +126,7 @@ def main():
         time.sleep(pause)
         r0, r1, g = dump()
         shots.append((label, render((r0, r1), g, font)))
-    agent_lcd.send(["focus -", "clear"], wait_reply=0.2)
+    agent_lcd.send(["focus -", "clear", "saver style %d" % SAVER_STYLE], wait_reply=0.2)
     contact_sheet(shots).save(out)
 
 
